@@ -28,6 +28,8 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const [explanationVisible, setExplanationVisible] = useState<boolean[]>([])
   const [countWarning, setCountWarning] = useState<string | null>(null)
   const submitting = useRef(false)
+  const deadlineRef = useRef<number | null>(null)
+  const submitRef = useRef<() => void>(() => {})
 
   const getSubjectName = (s: any) => typeof s === 'string'? s : s?.subject || s?.name || 'General'
   const subjectsList: string[] = (testConfig.subjects || []).map(getSubjectName).filter(Boolean)
@@ -42,6 +44,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
   useEffect(() => {
     const fetchQuestions = async () => {
       setLoading(true)
+      deadlineRef.current = null
       let fetched: Question[] = []
 
       // 1. Try localStorage (from admin)
@@ -275,6 +278,28 @@ export default function Test({ setActivePage, testConfig }: Props) {
     setActivePage('result')
 
   }, [answers, current, timeLeft, questions, loading, draftKey, draftKey, examId, filterTopic, singleSubject, subjectsList, titleVal, testConfig.mode, testConfig.fromStudy, timeLeft, draftKey])
+
+  submitRef.current = () => { void handleSubmit() }
+
+  // Real-time countdown: derive remaining seconds from a fixed deadline so the
+  // timer stays accurate even if the tab is backgrounded/throttled. Auto-submits
+  // once it reaches zero.
+  useEffect(() => {
+    if (loading || questions.length === 0) return
+    if (deadlineRef.current == null) {
+      deadlineRef.current = Date.now() + timeLeft * 1000
+    }
+    const tick = () => {
+      const remaining = Math.max(0, Math.round((deadlineRef.current! - Date.now()) / 1000))
+      setTimeLeft(remaining)
+      if (remaining <= 0) {
+        window.clearInterval(id)
+        if (!submitting.current) submitRef.current()
+      }
+    }
+    const id = window.setInterval(tick, 250)
+    return () => window.clearInterval(id)
+  }, [loading, questions.length])
 
   const formatTime = (s:number) => `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`
 
