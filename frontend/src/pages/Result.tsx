@@ -66,6 +66,12 @@ export default function Result({ setActivePage, setTestConfig }: Props) {
     }
   }, [user?.user_id])
 
+  useEffect(() => {
+    if (!result) return
+    const names = Array.from(new Set((result.questions || []).map((q: any) => String(q?.subject || result.subject || 'Other').trim() || 'Other')))
+    if (names.length && !names.includes(activeSubject)) setActiveSubject(names[0] as string)
+  }, [result, activeSubject])
+
   if (!result) return <div className="result-page"><div className="loader"></div></div>
   const score = Number(result.score) || 0
   const total = Number(result.total) || 0
@@ -90,11 +96,6 @@ export default function Result({ setActivePage, setTestConfig }: Props) {
       subjectResults.set(subject, stats)
     })
   }
-  useEffect(() => {
-    if (!result) return
-    const names = Array.from(new Set((result.questions || []).map((q: any) => String(q?.subject || result.subject || 'Other').trim() || 'Other')))
-    if (names.length && !names.includes(activeSubject)) setActiveSubject(names[0] as string)
-  }, [result, activeSubject])
   const subjectNames = Array.from(subjectResults.keys())
   const selectedSubject = subjectResults.has(activeSubject)
     ? activeSubject

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { ArrowRight, BookOpen, Search, X, SlidersHorizontal, Flame, Trophy, Target, 
+import { ArrowRight, BookOpen, Search, X, SlidersHorizontal, Flame, Trophy, Target, FileText,
 BarChart3, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Clock3, Zap, Funnel } from 'lucide-react'
 import { examTypes } from '../data/examTypes'
 import './Home.css'
@@ -302,7 +302,7 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
       <section className="mobile-home-mode-section" aria-label="Choose a study mode">
         <div className="home-mode-grid">
           <button type="button" className="home-mode-card jamb" onClick={() => openExamType('JAMB')}>
-            <span className="home-mode-card-top"><span className="home-mode-icon"><BookOpen size={18}/></span></span>
+            <span className="home-mode-card-top"><span className="home-mode-icon"><FileText size={18}/></span></span>
             <span className="home-mode-card-copy"><strong>JAMB</strong><span>Timed test on one subject</span></span>
           </button>
           <button type="button" className="home-mode-card topic-practice" onClick={() => setActivePage('classroom')}>
