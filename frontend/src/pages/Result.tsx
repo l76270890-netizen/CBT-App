@@ -5,9 +5,9 @@ import './Result.css'
 import { apiRequest } from '../api'
 import { toAnswerIndex } from '../answerUtils'
 
-type Props = { setActivePage: (page: string) => void }
+type Props = { setActivePage: (page: string) => void; setTestConfig?: (config: any) => void }
 
-export default function Result({ setActivePage }: Props) {
+export default function Result({ setActivePage, setTestConfig }: Props) {
   const [result, setResult] = useState<any>(null)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -90,14 +90,22 @@ export default function Result({ setActivePage }: Props) {
       subjectResults.set(subject, stats)
     })
   }
-  const subjectNames = Array.from(subjectResults.keys())
+  useEffect(() => {
+  if (subjectNames.length && !subjectNames.includes(activeSubject)) {
+    setActiveSubject(subjectNames[0])
+  }
+}, [subjectNames, activeSubject])
   const selectedSubject = subjectResults.has(activeSubject)
     ? activeSubject
     : subjectNames[0] || ''
   const selectedSubjectResult = subjectResults.get(selectedSubject)
-  const selectedSubjectPercentage = selectedSubjectResult && selectedSubjectResult.total > 0
-    ? Math.round((selectedSubjectResult.correct / selectedSubjectResult.total) * 100)
-    : 0
+const selectedSubjectScore = selectedSubjectResult?.correct || 0
+const selectedSubjectTotal = selectedSubjectResult?.total || 0
+const selectedSubjectPercentage = selectedSubjectTotal > 0
+  ? Math.round((selectedSubjectScore / selectedSubjectTotal) * 100)
+  : 0
+const selectedSubjectPassed = selectedSubjectPercentage >= 50
+const selectedSubjectWrong = Math.max(0, selectedSubjectTotal - selectedSubjectScore)
 
   return (
     <div className="result-page">
@@ -111,28 +119,44 @@ export default function Result({ setActivePage }: Props) {
           >
             <ArrowLeft size={20} />
           </button>
-          <h1>Results</h1>
-        </header>
+<h1>Results</h1>
+</header>
+{subjectResults.size > 0 && (
+  <div className="subject-result-tabs" role="tablist" aria-label="Select a subject result">
+    {subjectNames.map(subject => (
+      <button
+        type="button"
+        key={subject}
+        role="tab"
+        aria-selected={selectedSubject === subject}
+        className={`subject-result-tab${selectedSubject === subject ? ' active' : ''}`}
+        onClick={() => setActiveSubject(subject)}
+      >
+        {subject}
+      </button>
+    ))}
+  </div>
+)}
 
         <section className="result-overview" aria-label="Overall exam result">
-          <div className="score-circle">
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <circle cx="50" cy="50" r="45" className="circle-bg" />
-              <circle
-                cx="50"
-                cy="50"
-                r="45"
-                className="circle-progress"
-                strokeDasharray={`${percentage * 2.83} 283`}
-              />
-            </svg>
-            <div className="score-text"><strong>{percentage}%</strong></div>
-          </div>
-          <div className="result-message">
-            <h2>{passed ? 'Great work!' : 'Keep learning!'}</h2>
-            <p>{passed ? 'You passed this attempt.' : 'Review your answers and try again.'}</p>
-            <span className={`result-badge ${passed ? 'pass' : 'fail'}`}>{passed ? 'PASSED' : 'KEEP PRACTICING'}</span>
-          </div>
+<div className="score-circle">
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="45" className="circle-bg" />
+    <circle
+      cx="50"
+      cy="50"
+      r="45"
+      className="circle-progress"
+      strokeDasharray={`${selectedSubjectPercentage * 2.83} 283`}
+    />
+  </svg>
+  <div className="score-text"><strong>{selectedSubjectPercentage}%</strong></div>
+</div>
+<div className="result-message">
+  <h2>{selectedSubjectPassed ? 'Great work!' : 'Keep learning!'}</h2>
+  <p>{selectedSubjectPassed ? 'You passed this attempt.' : 'Review your answers and try again.'}</p>
+  <span className={`result-badge ${selectedSubjectPassed ? 'pass' : 'fail'}`}>{selectedSubjectPassed ? 'PASSED' : 'KEEP PRACTICING'}</span>
+</div>
         </section>
 
         <p className="result-subtitle">
@@ -145,81 +169,68 @@ export default function Result({ setActivePage }: Props) {
           </p>
         )}
 
-        <div className="result-stats">
-          <div className="stat-card correct">
-            <span className="stat-icon"><Check size={16} /></span>
-            <div><span>Correct</span><strong>{score}</strong></div>
-          </div>
-          <div className="stat-card wrong">
-            <span className="stat-icon"><X size={16} /></span>
-            <div><span>Incorrect</span><strong>{wrong}</strong></div>
-          </div>
-        </div>
+<div className="result-stats">
+  <div className="stat-card correct">
+    <span className="stat-icon"><Check size={16} /></span>
+    <div><span>Correct</span><strong>{selectedSubjectScore}</strong></div>
+  </div>
+  <div className="stat-card wrong">
+    <span className="stat-icon"><X size={16} /></span>
+    <div><span>Incorrect</span><strong>{selectedSubjectWrong}</strong></div>
+  </div>
+</div>
 
         <div className="result-metrics">
-          <div className="result-metric">
-            <span><Layers3 size={16} /> Total questions</span>
-            <strong>{total}</strong>
-          </div>
-          <div className="result-metric">
-            <span><Clock3 size={16} /> Time taken</span>
-            <strong>{result.duration || '—'}</strong>
-          </div>
-          <div className="result-metric">
-            <span><Check size={16} /> Accuracy</span>
-            <strong>{percentage}%</strong>
-          </div>
+<div className="result-metric">
+  <span><Layers3 size={16} /> Total questions</span>
+  <strong>{selectedSubjectTotal}</strong>
+</div>
+<div className="result-metric">
+  <span><Clock3 size={16} /> Time taken</span>
+  <strong>{result.duration || '—'}</strong>
+</div>
+<div className="result-metric">
+  <span><Check size={16} /> Accuracy</span>
+  <strong>{selectedSubjectPercentage}%</strong>
+</div>
         </div>
 
-        <section className="subject-results" aria-labelledby="subject-results-title">
-          <h2 id="subject-results-title">Subject results</h2>
-          {subjectResults.size ? (
-            <>
-              <div className="subject-result-tabs" role="tablist" aria-label="Select a subject result">
-                {subjectNames.map(subject => (
-                  <button
-                    type="button"
-                    key={subject}
-                    role="tab"
-                    aria-selected={selectedSubject === subject}
-                    className={`subject-result-tab${selectedSubject === subject ? ' active' : ''}`}
-                    onClick={() => setActiveSubject(subject)}
-                  >
-                    {subject}
-                  </button>
-                ))}
-              </div>
-              {selectedSubjectResult && (
-                <article className="subject-result-card" role="tabpanel" aria-label={`${selectedSubject} result`}>
-                  <div className="subject-result-heading">
-                    <h3>{selectedSubject}</h3>
-                    <strong>{selectedSubjectResult.correct}/{selectedSubjectResult.total}</strong>
-                  </div>
-                  <div
-                    className="subject-result-track"
-                    role="progressbar"
-                    aria-label={`${selectedSubject} accuracy`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={selectedSubjectPercentage}
-                  >
-                    <span style={{ width: `${selectedSubjectPercentage}%` }} />
-                  </div>
-                  <p>{selectedSubjectPercentage}% correct</p>
-                </article>
-              )}
-            </>
-          ) : (
-            <p className="subject-results-empty">Subject breakdown is not available for this attempt.</p>
-          )}
-        </section>
+{subjectResults.size === 0 && (
+  <p className="subject-results-empty">Subject breakdown is not available for this attempt.</p>
+)}
 
-        <div className="result-actions">
-          <button type="button" className="result-action secondary" onClick={() => { sessionStorage.removeItem('historySaved'); setActivePage(result.fromStudy ? 'study' : 'testConfig') }}>
-            {result.fromStudy ? 'Study Again' : 'Retake Exam'}
-          </button>
-          <button type="button" className="result-action primary" onClick={() => setActivePage('review')}>Review Answers</button>
-        </div>
+<div className="result-actions">
+  <button
+    type="button"
+    className="result-action secondary"
+    onClick={() => {
+      if (setTestConfig) {
+        setTestConfig({
+          ...result,
+          subjects: [selectedSubject],
+          subject: selectedSubject,
+          selectedSubject: selectedSubject,
+          totalQuestions: selectedSubjectTotal,
+          year: result.year,
+        })
+      }
+      sessionStorage.removeItem('historySaved')
+      setActivePage(result.fromStudy ? 'study' : 'testConfig')
+    }}
+  >
+    {result.fromStudy ? 'Study Again' : 'Retake Exam'}
+  </button>
+  <button
+    type="button"
+    className="result-action primary"
+    onClick={() => {
+      sessionStorage.setItem('reviewSubject', selectedSubject)
+      setActivePage('review')
+    }}
+  >
+    Review Answers
+  </button>
+</div>
       </div>
     </div>
   )

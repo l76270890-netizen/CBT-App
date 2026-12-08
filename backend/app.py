@@ -134,6 +134,16 @@ def ensure_user_columns():
             missing.append('ALTER TABLE users ADD COLUMN reset_token VARCHAR(200)')
         if "reset_token_expires" not in existing_cols:
             missing.append('ALTER TABLE users ADD COLUMN reset_token_expires TIMESTAMP')
+        if "email_change_pending" not in existing_cols:
+            missing.append('ALTER TABLE users ADD COLUMN email_change_pending VARCHAR(120)')
+        if "email_change_code_hash" not in existing_cols:
+            missing.append('ALTER TABLE users ADD COLUMN email_change_code_hash VARCHAR(200)')
+        if "email_change_expires" not in existing_cols:
+            missing.append('ALTER TABLE users ADD COLUMN email_change_expires TIMESTAMP')
+        if "email_change_sent_at" not in existing_cols:
+            missing.append('ALTER TABLE users ADD COLUMN email_change_sent_at TIMESTAMP')
+        if "email_change_code_attempts" not in existing_cols:
+            missing.append('ALTER TABLE users ADD COLUMN email_change_code_attempts INTEGER DEFAULT 0')
         if "is_owner" not in existing_cols:
             # BOOLEAN DEFAULT FALSE is compatible with PostgreSQL and SQLite.
             missing.append('ALTER TABLE users ADD COLUMN is_owner BOOLEAN DEFAULT FALSE')
@@ -1036,6 +1046,11 @@ class User(db.Model):
     subscription_plan = db.Column(db.String(16), nullable=True)
     subscription_expires_at = db.Column(db.DateTime, nullable=True, index=True)
     is_owner = db.Column(db.Boolean, nullable=False, default=False, index=True)
+    email_change_pending = db.Column(db.String(120), nullable=True)
+    email_change_code_hash = db.Column(db.String(200), nullable=True)
+    email_change_expires = db.Column(db.DateTime, nullable=True)
+    email_change_sent_at = db.Column(db.DateTime, nullable=True)
+    email_change_code_attempts = db.Column(db.Integer, nullable=False, default=0)
 
 
 class Exam(db.Model):
@@ -1652,7 +1667,7 @@ def get_payment_plans():
     })
 
 
-def send_activation_pin(email, pin, plan):
+def send_email_message(message):
     host = os.environ.get("SMTP_HOST", "").strip()
     username = os.environ.get("SMTP_USERNAME", "").strip()
     password = os.environ.get("SMTP_PASSWORD", "")
@@ -1665,17 +1680,7 @@ def send_activation_pin(email, pin, plan):
         raise ValueError(
             "SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD, and MAIL_FROM_EMAIL are required.")
 
-    message = EmailMessage()
-    message["Subject"] = "Your CBT account activation PIN"
     message["From"] = sender
-    message["To"] = email
-    plan_label = SUBSCRIPTION_PLANS.get(plan, {}).get("label", plan)
-    message.set_content(
-        f"Your {plan_label} plan payment was verified.\n\n"
-        f"Your single-use activation PIN is: {pin}\n\n"
-        "Enter this PIN on the CBT app to activate your account. "
-        "It expires in 24 hours. If you did not make this payment, ignore this email."
-    )
     if port == 465:
         with smtplib.SMTP_SSL(host, port, timeout=15) as server:
             server.login(username, password)
@@ -1689,6 +1694,32 @@ def send_activation_pin(email, pin, plan):
             refused = server.send_message(message)
     if refused:
         raise smtplib.SMTPRecipientsRefused(refused)
+
+
+def send_activation_pin(email, pin, plan):
+    message = EmailMessage()
+    message["Subject"] = "Your CBT account activation PIN"
+    message["To"] = email
+    plan_label = SUBSCRIPTION_PLANS.get(plan, {}).get("label", plan)
+    message.set_content(
+        f"Your {plan_label} plan payment was verified.\n\n"
+        f"Your single-use activation PIN is: {pin}\n\n"
+        "Enter this PIN on the CBT app to activate your account. "
+        "It expires in 24 hours. If you did not make this payment, ignore this email."
+    )
+    send_email_message(message)
+
+
+def send_email_change_code(email, code):
+    message = EmailMessage()
+    message["Subject"] = "Verify your ExamCore email address"
+    message["To"] = email
+    message.set_content(
+        f"Your ExamCore email verification code is: {code}\n\n"
+        "Enter this single-use code in the app within 10 minutes to confirm your new email address. "
+        "If you did not request this change, you can ignore this message."
+    )
+    send_email_message(message)
 
 
 def add_subscription_period(start, plan):
@@ -2231,10 +2262,162 @@ def update_user(user_id):
     if user_id != g.current_user.id:
         return api_error("You can only update your own account.", 403, "forbidden")
     username = json_body().get("username")
-    if username:
-        g.current_user.username = str(username).strip()[:80]
+    if not isinstance(username, str) or not username.strip():
+        return api_error("A username is required.")
+    username = username.strip()
+    if len(username) > 80:
+        return api_error("Username must be 80 characters or fewer.")
+    g.current_user.username = username
+    try:
         db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception("Could not update username for user %s", g.current_user.id)
+        return api_error("Could not update your username. Please try again.", 500, "username_update_failed")
     return jsonify(success=True, username=g.current_user.username)
+
+
+@app.route("/api/user/email-change/request", methods=["POST"])
+@require_auth
+def request_email_change():
+    user = g.current_user
+    data = json_body()
+    email = data.get("email")
+    current_password = data.get("currentPassword")
+    if not isinstance(email, str):
+        return api_error("Enter a valid email address.")
+    email = email.strip().lower()
+    if len(email) > 120 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return api_error("Enter a valid email address.")
+    if email == user.email.lower():
+        return api_error("That is already your current email address.")
+    if not isinstance(current_password, str) or not check_password_hash(user.password, current_password):
+        return api_error("Your current password is incorrect.", 401, "invalid_credentials")
+    if User.query.filter(func.lower(User.email) == email, User.id != user.id).first():
+        return api_error("That email address is already in use.", 409, "email_exists")
+
+    now = utcnow()
+    if user.email_change_sent_at and user.email_change_sent_at > now - timedelta(seconds=60):
+        return api_error("Wait a moment before requesting another verification code.", 429, "email_code_rate_limited")
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    user.email_change_pending = email
+    user.email_change_code_hash = generate_password_hash(code)
+    user.email_change_expires = now + timedelta(minutes=10)
+    user.email_change_sent_at = now
+    user.email_change_code_attempts = 0
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception("Could not start email change for user %s", user.id)
+        return api_error("Could not start the email change. Please try again.", 500, "email_change_failed")
+
+    try:
+        send_email_change_code(email, code)
+    except (OSError, ValueError, smtplib.SMTPException):
+        app.logger.exception("Email verification code could not be delivered for user %s", user.id)
+        user.email_change_pending = None
+        user.email_change_code_hash = None
+        user.email_change_expires = None
+        user.email_change_sent_at = None
+        user.email_change_code_attempts = 0
+        try:
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            app.logger.exception("Could not clear undelivered email change for user %s", user.id)
+        return api_error("Could not send a verification email. Please try again later.", 503, "email_delivery_failed")
+
+    return jsonify(success=True, message=f"A verification code was sent to {email}.", expiresInMinutes=10)
+
+
+@app.route("/api/user/email-change/confirm", methods=["POST"])
+@require_auth
+def confirm_email_change():
+    user = g.current_user
+    code = json_body().get("code")
+    if not isinstance(code, str) or not re.fullmatch(r"\d{6}", code.strip()):
+        return api_error("Enter the six-digit verification code.")
+    if not user.email_change_pending or not user.email_change_code_hash or not user.email_change_expires:
+        return api_error("Request an email verification code first.")
+    if user.email_change_expires <= utcnow():
+        user.email_change_pending = None
+        user.email_change_code_hash = None
+        user.email_change_expires = None
+        user.email_change_sent_at = None
+        user.email_change_code_attempts = 0
+        try:
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            app.logger.exception("Could not clear expired email change for user %s", user.id)
+            return api_error("Could not clear the expired code. Please try again.", 500, "email_change_failed")
+        return api_error("That verification code has expired. Request a new one.", 400, "email_code_expired")
+
+    if not check_password_hash(user.email_change_code_hash, code.strip()):
+        user.email_change_code_attempts = int(user.email_change_code_attempts or 0) + 1
+        attempts_remaining = max(0, 5 - user.email_change_code_attempts)
+        if attempts_remaining == 0:
+            user.email_change_pending = None
+            user.email_change_code_hash = None
+            user.email_change_expires = None
+            user.email_change_sent_at = None
+            user.email_change_code_attempts = 0
+        try:
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            app.logger.exception("Could not record email verification attempt for user %s", user.id)
+            return api_error("Could not verify the code. Please try again.", 500, "email_change_failed")
+        message = "Too many incorrect codes. Request a new code." if attempts_remaining == 0 else f"Incorrect code. {attempts_remaining} attempts remaining."
+        return api_error(message, 400, "invalid_email_code")
+
+    email = user.email_change_pending
+    if User.query.filter(func.lower(User.email) == email.lower(), User.id != user.id).first():
+        return api_error("That email address is already in use.", 409, "email_exists")
+    user.email = email
+    user.email_change_pending = None
+    user.email_change_code_hash = None
+    user.email_change_expires = None
+    user.email_change_sent_at = None
+    user.email_change_code_attempts = 0
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception("Could not save verified email change for user %s", user.id)
+        return api_error("Could not update your email. Please try again.", 500, "email_change_failed")
+    return jsonify(success=True, email=user.email)
+
+
+@app.route("/api/user/password", methods=["PUT"])
+@require_auth
+def update_password():
+    user = g.current_user
+    data = json_body()
+    current_password = data.get("currentPassword")
+    new_password = data.get("newPassword")
+    if not isinstance(current_password, str) or not check_password_hash(user.password, current_password):
+        return api_error("Your current password is incorrect.", 401, "invalid_credentials")
+    if not isinstance(new_password, str) or len(new_password) < 8:
+        return api_error("Your new password must be at least 8 characters.")
+    if check_password_hash(user.password, new_password):
+        return api_error("Choose a password different from your current password.")
+
+    user.password = generate_password_hash(new_password)
+    AuthToken.query.filter(
+        AuthToken.user_id == user.id,
+        AuthToken.id != g.auth_session.id,
+        AuthToken.revoked_at.is_(None),
+    ).update({AuthToken.revoked_at: utcnow()}, synchronize_session=False)
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception("Could not update password for user %s", user.id)
+        return api_error("Could not update your password. Please try again.", 500, "password_update_failed")
+    return jsonify(success=True, message="Your password has been updated. Other sessions were signed out.")
 
 
 @app.route("/api/exams", methods=["GET"])

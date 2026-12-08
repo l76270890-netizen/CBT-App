@@ -176,7 +176,7 @@ function AppShell() {
           {(page === 'subjects' || page === 'testConfig') && <Subjects setActivePage={navigateTo} setTestConfig={setTestConfig} selectedExam={selectedExam} selectedExamId={testConfig.examId || testConfig.customExamId} configuredSubjects={testConfig.subjects} testConfig={testConfig} />}
           {page === 'testConfig' && <TestConfig setActivePage={navigateTo} testConfig={testConfig} setTestConfig={setTestConfig} selectedExam={selectedExam} />}
           {page === 'test' && <Test setActivePage={navigateTo} testConfig={testConfig} />}
-          {page === 'result' && <Result setActivePage={navigateTo} />}
+          {page === 'result' && <Result setActivePage={navigateTo} setTestConfig={setTestConfig} />}
           {page === 'review' && <Review setActivePage={navigateTo} />}
           {page === 'classroom' && <Study setActivePage={navigateTo} selectedExam={selectedExam} setTestConfig={setTestConfig} />}
           {page === 'account' && <Account setActivePage={navigateTo} />}

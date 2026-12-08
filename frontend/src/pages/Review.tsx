@@ -13,7 +13,11 @@ export default function Review({ setActivePage }: Props) {
     const data = localStorage.getItem('lastTestResult')
     return data ? JSON.parse(data) : null
   })
-  const [activeSubject, setActiveSubject] = useState('')
+  const [activeSubject, setActiveSubject] = useState(() => {
+  const saved = sessionStorage.getItem('reviewSubject')
+  sessionStorage.removeItem('reviewSubject')
+  return saved || ''
+})
 
   if (!result) return <div className="review-page review-loading">Loading review...</div>
 
