@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, BookOpenCheck, ChartNoAxesColumnIncreasing, ShieldCheck } from 'lucide-react'
+import { ArrowRight, BookOpenCheck, ChartNoAxesColumnIncreasing, ShieldCheck, Terminal } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { DEV_MODE_AVAILABLE } from '../devMode'
 import './Auth.css'
 
 export default function Login({ setActivePage }: { setActivePage: (p: string) => void }) {
-  const { login } = useAuth()
+  const { login, enterDevMode } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -29,6 +30,14 @@ export default function Login({ setActivePage }: { setActivePage: (p: string) =>
     } finally {
       setIsLoading(false)
     }
+  }
+
+  // Localhost-only: skip authentication entirely for local UI/offline testing.
+  const handleDevMode = () => {
+    setError('')
+    enterDevMode()
+    setActivePage('home')
+    window.location.reload()
   }
 
   return (
@@ -94,17 +103,19 @@ export default function Login({ setActivePage }: { setActivePage: (p: string) =>
             </button>
           </form>
 
+          {DEV_MODE_AVAILABLE && (
+            <div className="auth-dev-mode">
+              <button type="button" className="auth-dev-mode-btn" onClick={handleDevMode}>
+                <Terminal size={15} /> Enter Developer Mode
+              </button>
+              <p className="auth-dev-mode-note">Localhost only — skips sign-in and uses local data. Not available on the live site.</p>
+            </div>
+          )}
+
           <div className="auth-footer auth-switch">
             Don’t have an account? <button type="button" className="auth-link" onClick={() => setActivePage('register')}>Create Account</button>
           </div>
           <button type="button" className="auth-activation-link" onClick={() => setActivePage('activation')}>Have an activation PIN?</button>
-          <div className="auth-demo">
-            <div>
-              <strong>Want to explore before subscribing?</strong>
-              <p>Explore our CBT platform with a free demo account.</p>
-            </div>
-            <button type="button" onClick={() => setActivePage('demo')}>Try Free Demo</button>
-          </div>
         </section>
         <p className="auth-secure-note"><ShieldCheck size={14} /> Your sign-in is protected by your school account.</p>
       </main>

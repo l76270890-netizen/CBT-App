@@ -472,9 +472,14 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
   if (studySection === 'home') {
     return (
       <div className="study-page">
-        <div className="study-header">
-          <h1>Study {examType}</h1>
-          <p>Choose a subject, then study by topic or by year</p>
+        <div className="study-header study-heading-with-back">
+          <button type="button" className="back-btn study-page-back" aria-label="Back to home" title="Back to home" onClick={() => setActivePage('home')}>
+            <ArrowLeft size={18} />
+          </button>
+          <div>
+            <h1>Study {examType}</h1>
+            <p>Choose a subject, then study by topic or by year</p>
+          </div>
         </div>
         <div className="study-home-cards" role="group" aria-label="Study sections">
           <button type="button" className="study-home-card selected" onClick={() => setStudySection('subjects')}>
@@ -786,9 +791,14 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
   // Subjects root view (with cards below heading/description)
   return (
     <div className="study-page">
-      <div className="study-header">
-        <h1>Study {examType}</h1>
-        <p>Choose a subject, then study by topic or by year</p>
+      <div className="study-header study-heading-with-back">
+        <button type="button" className="back-btn study-page-back" aria-label="Back to study options" title="Back to study options" onClick={() => setStudySection('home')}>
+          <ArrowLeft size={18} />
+        </button>
+        <div>
+          <h1>Study {examType}</h1>
+          <p>Choose a subject, then study by topic or by year</p>
+        </div>
       </div>
 
       <div className="study-home-cards" role="group" aria-label="Study sections">

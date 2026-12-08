@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { ArrowRight, BookOpen, CalendarDays, Search, X, Funnel, Flame, Trophy, Target, BarChart3, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Clock3, Play, Zap } from 'lucide-react'
+import { ArrowRight, BookOpen, Search, X, SlidersHorizontal, Flame, Trophy, Target, BarChart3, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Clock3, Zap } from 'lucide-react'
 import { examTypes } from '../data/examTypes'
 import './Home.css'
 import { apiRequest, asArray } from '../api'
@@ -71,43 +71,10 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
   const [activeHeroSlide, setActiveHeroSlide] = useState(0)
   const [heroPaused, setHeroPaused] = useState(false)
   const [examsFromDb, setExamsFromDb] = useState<ExamData[]>([])
-  const [upcomingFromEndpoint, setUpcomingFromEndpoint] = useState<ExamData[] | null>(null)
-  const [upcomingError, setUpcomingError] = useState('')
-  const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState({ practiced: 0, avgScore: 0, bestScore: 0, streak: 3 })
   const [localHistoryCount, setLocalHistoryCount] = useState(0)
   const [serverHistoryCount, setServerHistoryCount] = useState(0)
   const [localStats, setLocalStats] = useState({ practiced: 0, avgScore: 0, bestScore: 0, streak: 0 })
-  const [questionCounts, setQuestionCounts] = useState<Record<string, number>>({})
-
-  // Count cached questions per exam so card numbers (e.g. Quick practice
-  // "N questions") work offline, where the server totalQuestions is unavailable.
-  useEffect(() => {
-    let cancelled = false
-    const load = async () => {
-      try {
-        const rows = await offlineDb.questions.toArray()
-        if (cancelled) return
-        const counts: Record<string, number> = {}
-        for (const row of rows) {
-          if (!row?.examId) continue
-          const key = String(row.examId)
-          counts[key] = (counts[key] || 0) + 1
-        }
-        setQuestionCounts(counts)
-      } catch {
-        // IndexedDB unavailable; keep server-provided totals.
-      }
-    }
-    void load()
-    window.addEventListener("online", load)
-    window.addEventListener("focus", load)
-    return () => {
-      cancelled = true
-      window.removeEventListener("online", load)
-      window.removeEventListener("focus", load)
-    }
-  }, [])
 
   // Derive stats + unsynced count from attempts stored on this device so the
   // hero cards work offline. Reloads on focus/online and after returning to Home.
@@ -191,27 +158,8 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
         } catch {}
         console.error(loadError instanceof Error ? loadError.message : "Could not load exams.")
         setExamsFromDb([])
-      }).finally(()=> setLoading(false))
+      })
   }, [user])
-
-  useEffect(() => {
-    let active = true
-    apiRequest<unknown>('/api/admin/upcoming-exams?limit=3').then(payload => {
-      if (active) {
-        setUpcomingFromEndpoint(mapExamRecords(payload))
-        setUpcomingError('')
-      }
-    }).catch(loadError => {
-      if (!active) return
-      if ((loadError as { status?: number }).status === 403) {
-        setUpcomingFromEndpoint(null)
-        setUpcomingError('')
-        return
-      }
-      setUpcomingError(loadError instanceof Error ? loadError.message : 'Could not load upcoming examinations.')
-    })
-    return () => { active = false }
-  }, [user?.user_id])
 
   useEffect(() => {
     if (heroPaused) return
@@ -220,26 +168,6 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
     }, 3200)
     return () => window.clearInterval(intervalId)
   }, [heroPaused])
-
-  const quickPracticeExams = examsFromDb.slice(0, 3)
-  const upcomingExams = useMemo(() => {
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-
-    const examsById = new Map(
-      [...(upcomingFromEndpoint ?? []), ...examsFromDb].map(exam => [exam.id, exam])
-    )
-    return [...examsById.values()].flatMap(exam => {
-      if (!exam.examDate) return []
-      const dateOnlyParts = /^(\d{4})-(\d{2})-(\d{2})/.exec(exam.examDate)
-      const scheduledDate = dateOnlyParts
-        ? new Date(Number(dateOnlyParts[1]), Number(dateOnlyParts[2]) - 1, Number(dateOnlyParts[3]))
-        : new Date(exam.examDate)
-      if (Number.isNaN(scheduledDate.getTime())) return []
-      scheduledDate.setHours(0, 0, 0, 0)
-      return scheduledDate >= today ? [{ ...exam, scheduledDate }] : []
-    }).sort((a, b) => a.scheduledDate.getTime() - b.scheduledDate.getTime())
-  }, [examsFromDb, upcomingFromEndpoint])
 
   const examTypeMatches = (dbType: string, key: string) => {
     const a = String(dbType || '').toLowerCase()
@@ -257,17 +185,8 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
         if (dbExam?.id) {
           try {
             const avail = await apiRequest<any>(`/api/exams/${dbExam.id}/availability`)
-            const availability = (avail?.availability && typeof avail.availability === 'object') ? avail.availability : {}
             const names = Array.isArray(avail?.subjects) && avail.subjects.length ? avail.subjects : (dbExam.subjects || [])
             const unique = new Set<string>(names.filter((s: any) => typeof s === 'string' && s.trim()))
-            // count subjects that are actually selectable/available (have questions or are configured in availability)
-            const selectable = unique.size ? Array.from(unique).filter((name) => {
-              const byYear = availability[name]
-              if (!byYear || typeof byYear !== 'object') return true
-              // if availability known for subject, treat as selectable if present (even 0 shown in picker context) — but better count subjects with any questions
-              const total = Object.values(byYear).reduce((sum: number, c: any) => sum + (Number(c) || 0), 0)
-              return total > 0 || Object.keys(byYear).length >= 0
-            }).length : 0
             // Prefer unique subjects returned by availability/exam (matches Subjects page list). If none, fall back to exam.subjects unique.
             const count = unique.size || new Set((dbExam.subjects || []).filter(Boolean)).size
             return [exam.key, count] as const
@@ -289,8 +208,8 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
     return () => { cancelled = true }
   }, [examsFromDb])
 
-  // Clicking one of the five exam cards opens that exam type's subjects.
-  // JAMB uses a dedicated flow: Subjects (single) -> Question Years -> Config -> Instructions -> Exam.
+  // Clicking an exam card opens that exam type's subjects.
+  // JAMB uses a dedicated flow: Subjects (single) -> Question Years -> Config -> Exam.
   // Other exam types keep the existing flow.
   // If the admin has imported this exam type on the backend, its exam ID is
   // passed along so the imported questions are used (same as the Exams page).
@@ -322,18 +241,6 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
     setActivePage('subjects')
   }
 
-  const handleExamClick = (exam: ExamData, mode: 'exam' | 'practice' = 'exam') => {
-    setSelectedExam(exam.examType)
-    const subjStr = (exam.subjects?.join(",") || "").toLowerCase()
-    if (exam.examType.toLowerCase().includes('general') || subjStr.includes('general')) {
-      setTestConfig((prev: any) => ({...prev, examType: exam.examType, subjects: exam.subjects || [], totalQuestions: exam.totalQuestions || 20, year: String(exam.year), duration: exam.duration, customExamId: exam.id, examId: exam.id, examTitle: exam.title, mode, showAnswers: mode === 'practice', fromStudy: false }))
-      setActivePage('generalKnowledge')
-      return
-    }
-    setTestConfig((prev: any) => ({...prev, examType: exam.examType, year: String(exam.year), duration: exam.duration, customExamId: exam.id, examId: exam.id, examTitle: exam.title, subjects: exam.subjects || [], totalQuestions: exam.totalQuestions, mode, showAnswers: mode === 'practice', fromStudy: false }))
-    setActivePage('subjects')
-  }
-
   const displayStats = serverHistoryCount > 0 ? stats : localStats
 
   return (
@@ -342,7 +249,7 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
         <div className="search-wrapper">
           <Search className="search-icon" size={18} />
           <input type="text" className='hero-input-box' placeholder='Search JAMB, WAEC, NECO...' value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-          {searchQuery? (<button className="clear-btn" onClick={() => setSearchQuery("")}><X size={16} /></button>) : (<Funnel size={16} className="funnel-icon" />)}
+          {searchQuery? (<button className="clear-btn" onClick={() => setSearchQuery("")}><X size={16} /></button>) : (<SlidersHorizontal size={16} className="funnel-icon" />)}
         </div>
       </div>
        <section className="home-header" aria-label="Featured study images" onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)}>
@@ -391,86 +298,51 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
         <div className="stats-card"><div className="stat-icon gold"><Trophy size={18} /></div><h2>{displayStats.bestScore}%</h2><span>Best Score</span></div>
         <div className="stats-card"><div className="stat-icon red"><Flame size={18} /></div><h2>{displayStats.streak} days</h2><span>Study Streak</span></div>
       </div>
-      <div className="section-header"><h3>Choose your examination</h3><p onClick={() => setActivePage('exams')}>see more ›</p></div>
-      <div className="exam-type-grid">
-        {examTypes.map(exam => (
-          <div
-            key={exam.key}
-            className="exam-card1 exam-type-card"
-            role="button"
-            tabIndex={0}
-            onClick={() => openExamType(exam.key)}
-            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openExamType(exam.key) } }}
-            style={{ '--exam-accent': exam.accent, '--exam-accent-soft': exam.accentSoft } as React.CSSProperties}
-          >
-            <div className="exam-icon-wrap1"><BookOpen size={22} /></div>
-            <div className="exam-info">
-              <h4>{exam.label}</h4>
-              <p>{exam.fullName}</p>
-              <p className="exam-meta">{(subjectCounts[exam.key] ?? exam.subjects.length)} subjects available</p>
-            </div>
-            <span className="exam-type-chevron"><ChevronRightIcon size={20} className="chevron" /></span>
-          </div>
-        ))}
-      </div>
-      <div className="home-extra-sections">
-        <section className="home-extra-section" aria-labelledby="quick-practice-title">
-          <div className="home-extra-heading">
-            <div className="home-extra-title">
-              <span className="home-extra-icon practice"><Zap size={18} /></span>
-              <div>
-                <h3 id="quick-practice-title">Quick practice</h3>
-                <p>Jump into a practice session</p>
-              </div>
-            </div>
-            <button type="button" className="home-extra-link" onClick={() => setActivePage('exams')}>All exams <ArrowRight size={15} /></button>
-          </div>
-          {loading ? <div className="home-extra-empty">Loading practice options...</div> : quickPracticeExams.length > 0 ? (
-            <div className="quick-practice-list">
-              {quickPracticeExams.map(exam => (
-                <button key={exam.id} type="button" className="quick-practice-card" onClick={() => handleExamClick(exam, 'practice')}>
-                  <span className="quick-practice-card-icon"><Play size={16} fill="currentColor" /></span>
-                  <span className="quick-practice-card-copy">
-                    <strong>{exam.title}</strong>
-                    <span>{exam.examType} · {exam.totalQuestions ?? questionCounts[exam.id] ?? '—'} questions</span>
-                  </span>
-                  <ArrowRight className="quick-practice-arrow" size={17} />
-                </button>
-              ))}
-            </div>
-          ) : <div className="home-extra-empty">Practice options will appear here when exams are available.</div>}
-        </section>
+      <section className="mobile-home-mode-section" aria-label="Choose a study mode">
+        <div className="home-mode-grid">
+          <button type="button" className="home-mode-card jamb" onClick={() => openExamType('JAMB')}>
+            <span className="home-mode-card-top"><span className="home-mode-icon"><BookOpen size={18}/></span></span>
+            <span className="home-mode-card-copy"><strong>JAMB</strong><span>Timed test on one subject</span></span>
+          </button>
+          <button type="button" className="home-mode-card topic-practice" onClick={() => setActivePage('classroom')}>
+            <span className="home-mode-card-top"><span className="home-mode-icon"><Zap size={18}/></span><span className="home-mode-badge">NEW</span></span>
+            <span className="home-mode-card-copy"><strong>Topic Practice</strong><span>Untimed — by topic or year</span></span>
+          </button>
+          <button type="button" className="home-mode-card flashcards" onClick={() => setActivePage('classroom')}>
+            <span className="home-mode-card-top"><span className="home-mode-icon"><BookOpen size={18}/></span></span>
+            <span className="home-mode-card-copy"><strong>Flashcards</strong><span>Memorise easily with flashcards</span></span>
+          </button>
+          <button type="button" className="home-mode-card cbt" onClick={() => openExamType('CBT')}>
+            <span className="home-mode-card-top"><span className="home-mode-icon"><Clock3 size={18}/></span><span className="home-mode-badge">MOCK</span></span>
+            <span className="home-mode-card-copy"><strong>CBT</strong><span>Full mock practice with timed questions</span></span>
+          </button>
+        </div>
+      </section>
 
-        <section className="home-extra-section" aria-labelledby="upcoming-exams-title">
-          <div className="home-extra-heading">
-            <div className="home-extra-title">
-              <span className="home-extra-icon upcoming"><CalendarDays size={18} /></span>
-              <div>
-                <h3 id="upcoming-exams-title">Upcoming examinations</h3>
-                <p>Keep track of your next exam</p>
+      <section className="desktop-exam-options" aria-label="Choose your examination">
+        <div className="section-header"><h3>Choose your examination</h3><p onClick={() => setActivePage('exams')}>see more ›</p></div>
+        <div className="exam-type-grid">
+          {examTypes.map(exam => (
+            <div
+              key={exam.key}
+              className="exam-card1 exam-type-card"
+              role="button"
+              tabIndex={0}
+              onClick={() => openExamType(exam.key)}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openExamType(exam.key) } }}
+              style={{ '--exam-accent': exam.accent, '--exam-accent-soft': exam.accentSoft } as React.CSSProperties}
+            >
+              <div className="exam-icon-wrap1"><BookOpen size={22} /></div>
+              <div className="exam-info">
+                <h4>{exam.label}</h4>
+                <p>{exam.fullName}</p>
+                <p className="exam-meta">{(subjectCounts[exam.key] ?? exam.subjects.length)} subjects available</p>
               </div>
+              <span className="exam-type-chevron"><ChevronRightIcon size={20} className="chevron" /></span>
             </div>
-            <Clock3 className="home-extra-heading-clock" size={17} aria-hidden="true" />
-          </div>
-          {upcomingExams.length > 0 ? (
-            <div className="upcoming-exam-list">
-              {upcomingExams.slice(0, 3).map(exam => (
-                <button key={exam.id} type="button" className="upcoming-exam-card" onClick={() => handleExamClick(exam)}>
-                  <span className="upcoming-exam-date">
-                    <strong>{new Intl.DateTimeFormat(undefined, { day: '2-digit' }).format(exam.scheduledDate)}</strong>
-                    <span>{new Intl.DateTimeFormat(undefined, { month: 'short' }).format(exam.scheduledDate)}</span>
-                  </span>
-                  <span className="upcoming-exam-copy">
-                    <strong>{exam.title}</strong>
-                    <span>{exam.examType} · {new Intl.DateTimeFormat(undefined, { weekday: 'short', year: 'numeric' }).format(exam.scheduledDate)}</span>
-                  </span>
-                  <ArrowRight className="quick-practice-arrow" size={17} />
-                </button>
-              ))}
-            </div>
-          ) : <div className="home-extra-empty" role={upcomingError ? 'alert' : undefined}>{upcomingError || 'No upcoming examinations have been scheduled yet.'}</div>}
-        </section>
-      </div>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

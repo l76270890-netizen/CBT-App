@@ -33,6 +33,8 @@ export type TestConfigType = {
   yearRange?: { startYear: number; endYear: number }
   jambFlow?: boolean
   jambLockedSelection?: boolean
+  /** Fixed per-subject question quotas (CBT skips the configuration page). */
+  subjectQuotas?: Record<string, number>
 }
 
 export type Question = {

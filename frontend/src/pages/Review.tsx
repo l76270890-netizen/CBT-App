@@ -1,79 +1,181 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { ArrowLeft, BookOpen } from 'lucide-react'
 import QuestionImage from '../components/QuestionImage'
 import './Review.css'
 import { answerLetter, toAnswerIndex } from '../answerUtils'
 
 type Props = { setActivePage: (page: string) => void }
+type ReviewEntry = { question: any; index: number }
+const ALL_SUBJECTS = '__all__'
 
 export default function Review({ setActivePage }: Props) {
-  const [result, setResult] = useState<any>(null)
-
-  useEffect(() => {
+  const [result] = useState<any>(() => {
     const data = localStorage.getItem('lastTestResult')
-    if (data) setResult(JSON.parse(data))
-  }, [])
+    return data ? JSON.parse(data) : null
+  })
+  const [activeSubject, setActiveSubject] = useState('')
 
-  if (!result) return <div style={{color:'var(--text-main, #fff)', padding:20}}>Loading review...</div>
+  if (!result) return <div className="review-page review-loading">Loading review...</div>
 
-  const questions = result.questions || Array.from({length: result.total}).map((_, i) => ({
-    id: i+1,
-    question: `Question ${i+1}`,
-    options: ['Option A', 'Option B', 'Option C', 'Option D'],
-    correct: 0,
-    explanation: ''
-  }))
+  const questions = Array.isArray(result.questions)
+    ? result.questions
+    : Array.from({ length: Number(result.total) || 0 }, (_, i) => ({
+        id: i + 1,
+        question: `Question ${i + 1}`,
+        options: ['Option A', 'Option B', 'Option C', 'Option D'],
+        correct: 0,
+        explanation: '',
+      }))
+
+  const subjectGroups = new Map<string, ReviewEntry[]>()
+  questions.forEach((question: any, index: number) => {
+    const subject = String(question?.subject || result.subjects?.[0] || result.subject || 'Other').trim() || 'Other'
+    const entries = subjectGroups.get(subject) || []
+    entries.push({ question, index })
+    subjectGroups.set(subject, entries)
+  })
+
+  const configuredSubjects = Array.isArray(result.subjects)
+    ? result.subjects.map((subject: unknown) => typeof subject === 'string' ? subject.trim() : '').filter(Boolean)
+    : []
+  const subjectNames = [
+    ...configuredSubjects.filter((subject: string) => subjectGroups.has(subject)),
+    ...Array.from(subjectGroups.keys()).filter(subject => !configuredSubjects.includes(subject)),
+  ]
+  const selectedSubject = activeSubject === ALL_SUBJECTS
+    ? ALL_SUBJECTS
+    : subjectNames.includes(activeSubject) ? activeSubject : subjectNames[0] || ALL_SUBJECTS
+  const visibleSubjects = selectedSubject === ALL_SUBJECTS ? subjectNames : [selectedSubject]
+
+  const getAnswerState = ({ question, index }: ReviewEntry) => {
+    const options = Array.isArray(question?.options) ? question.options : []
+    const userAnswer = toAnswerIndex(result.answers?.[index])
+    const correctAnswer = toAnswerIndex(question?.correct ?? question?.answer ?? result.correctAnswers?.[index])
+    const hasCorrectAnswer = correctAnswer >= 0 && correctAnswer < options.length
+    const hasUserAnswer = userAnswer >= 0 && userAnswer < options.length
+    return {
+      options,
+      userAnswer,
+      correctAnswer,
+      hasCorrectAnswer,
+      hasUserAnswer,
+      isCorrect: hasCorrectAnswer && hasUserAnswer && userAnswer === correctAnswer,
+    }
+  }
 
   return (
     <div className="review-page">
-      <div className="review-header">
-        <button className="back-btn" onClick={() => setActivePage('result')}>←</button>
+      <header className="review-header">
+        <button className="review-back-btn" type="button" onClick={() => setActivePage('result')} aria-label="Back to results">
+          <ArrowLeft size={22} />
+        </button>
         <h1>Review Answers</h1>
-      </div>
+      </header>
 
-      <div className="review-list">
-        {questions.map((q: any, i: number) => {
-          const userAnswer = toAnswerIndex(result.answers?.[i])
-          const correctAnswer = toAnswerIndex(q.correct ?? q.answer)
-          const hasCorrectAnswer = correctAnswer >= 0 && correctAnswer < (q.options?.length || 0)
-          const hasUserAnswer = userAnswer >= 0 && userAnswer < (q.options?.length || 0)
-          const isCorrect = hasCorrectAnswer && hasUserAnswer && userAnswer === correctAnswer
+      <nav className="review-subject-tabs" aria-label="Filter answers by subject">
+        <button
+          type="button"
+          className={`review-subject-tab ${selectedSubject === ALL_SUBJECTS ? 'active' : ''}`}
+          onClick={() => setActiveSubject(ALL_SUBJECTS)}
+          aria-pressed={selectedSubject === ALL_SUBJECTS}
+        >
+          All Subjects
+        </button>
+        {subjectNames.map(subject => (
+          <button
+            type="button"
+            key={subject}
+            className={`review-subject-tab ${selectedSubject === subject ? 'active' : ''}`}
+            onClick={() => setActiveSubject(subject)}
+            aria-pressed={selectedSubject === subject}
+          >
+            {subject}
+          </button>
+        ))}
+      </nav>
+
+      <main className="review-list">
+        {visibleSubjects.map(subject => {
+          const entries = subjectGroups.get(subject) || []
+          const correctCount = entries.reduce((total, entry) => total + (getAnswerState(entry).isCorrect ? 1 : 0), 0)
           return (
-            <div key={i} className="review-card">
-              <div className="review-q-header">
-                <span>Question {i+1}</span>
-                <span className={`status ${isCorrect ? 'correct' : 'wrong'}`}>
-                  {!hasCorrectAnswer ? 'Answer unavailable' : isCorrect ? '✓ Correct' : '✕ Wrong'}
-                </span>
+            <section className="review-subject-group" key={subject} aria-label={`${subject} answers`}>
+              <div className="review-subject-heading">
+                <BookOpen className="review-subject-icon" size={40} aria-hidden="true" />
+                <h2>{subject}</h2>
+                <span className="review-subject-score"><strong>{correctCount}</strong>/{entries.length} Correct</span>
               </div>
-              <p className="review-q-text">{q.question}</p>
-              {(q.imageUrl || q.image_url) && <QuestionImage key={q.imageUrl || q.image_url} className="review-question-image" imageUrl={q.imageUrl || q.image_url} />}
-              <div className="review-options">
-                {q.options?.map((opt: string, idx: number) => {
-                  const isCorrectOption = hasCorrectAnswer && idx === correctAnswer
-                  const isWrongOption = hasUserAnswer && idx === userAnswer && idx !== correctAnswer
-                  return (
-                    <div key={idx} className={`review-option ${isCorrectOption ? 'correct-answer' : ''} ${isWrongOption ? 'wrong-answer' : ''}`}>
-                      <span className="opt-label">{String.fromCharCode(65 + idx)}</span>
-                      {opt}
+
+              {entries.map((entry, subjectIndex) => {
+                const { question, index } = entry
+                const {
+                  options,
+                  userAnswer,
+                  correctAnswer,
+                  hasCorrectAnswer,
+                  hasUserAnswer,
+                  isCorrect,
+                } = getAnswerState(entry)
+
+                return (
+                  <article className="review-card" key={question.id ?? index}>
+                    <div className="review-q-header">
+                      <h3>Question {subjectIndex + 1}</h3>
+                      <span className={`review-status ${!hasCorrectAnswer ? 'unavailable' : isCorrect ? 'correct' : 'wrong'}`}>
+                        {!hasCorrectAnswer ? 'Answer unavailable' : isCorrect ? 'Correct' : 'Wrong'}
+                      </span>
                     </div>
-                  )
-                })}
-              </div>
-              <div style={{display:'flex', flexWrap:'wrap', gap:'8px 18px', marginTop:10, fontSize:12, opacity:0.9}}>
-                <span><strong>Your answer:</strong> {hasUserAnswer ? `${answerLetter(userAnswer)}. ${q.options[userAnswer]}` : 'Not answered'}</span>
-                <span><strong>Correct answer:</strong> {hasCorrectAnswer ? `${answerLetter(correctAnswer)}. ${q.options[correctAnswer]}` : 'Unavailable'}</span>
-              </div>
-              {q.explanation && (
-                <div className="review-explanation" style={{marginTop:10, fontSize:13, opacity:0.9, padding:10, borderRadius:8}}>
-                  <b>Explanation:</b> {q.explanation}
-                </div>
-              )}
-            </div>
+                    <p className="review-q-text">{question.question}</p>
+                    {(question.imageUrl || question.image_url) && (
+                      <QuestionImage
+                        key={question.imageUrl || question.image_url}
+                        className="review-question-image"
+                        imageUrl={question.imageUrl || question.image_url}
+                      />
+                    )}
+                    <div className="review-options">
+                      {options.map((option: string, optionIndex: number) => {
+                        const isCorrectOption = hasCorrectAnswer && optionIndex === correctAnswer
+                        const isWrongOption = hasUserAnswer && optionIndex === userAnswer && optionIndex !== correctAnswer
+                        return (
+                          <div
+                            key={optionIndex}
+                            className={`review-option ${isCorrectOption ? 'correct-answer' : ''} ${isWrongOption ? 'wrong-answer' : ''}`}
+                          >
+                            <span className="opt-label">{answerLetter(optionIndex)}.</span>
+                            <span>{option}</span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                    <p className="review-answer-line">
+                      <strong>Your answer:</strong>{' '}
+                      <span className={hasUserAnswer ? (isCorrect ? 'answer-correct' : 'answer-wrong') : 'answer-unanswered'}>
+                        {hasUserAnswer ? `${answerLetter(userAnswer)}. ${options[userAnswer]}` : 'Not answered'}
+                      </span>
+                    </p>
+                    {question.explanation && (
+                      <div className="review-explanation">
+                        <p><strong>Correct answer:</strong> {hasCorrectAnswer ? `${answerLetter(correctAnswer)}. ${options[correctAnswer]}` : 'Unavailable'}</p>
+                        <p><strong>Explanation:</strong> {question.explanation}</p>
+                      </div>
+                    )}
+                    {!question.explanation && (
+                      <p className="review-answer-line review-correct-answer">
+                        <strong>Correct answer:</strong>{' '}
+                        {hasCorrectAnswer ? `${answerLetter(correctAnswer)}. ${options[correctAnswer]}` : 'Unavailable'}
+                      </p>
+                    )}
+                  </article>
+                )
+              })}
+            </section>
           )
         })}
-      </div>
-      <div style={{padding:20}}>
-        <button className="btn-ghost" onClick={() => setActivePage('practiceHistory')} style={{width:'100%'}}>View History</button>
+      </main>
+
+      <div className="review-footer">
+        <button className="btn-ghost" onClick={() => setActivePage('practiceHistory')}>View History</button>
       </div>
     </div>
   )

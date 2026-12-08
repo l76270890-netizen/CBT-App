@@ -24,6 +24,7 @@ import {
 import './Account.css'
 import { API_URL } from '../config'
 import { apiRequest, asArray } from '../api'
+import { SUBSCRIPTIONS_ENABLED } from '../featureFlags'
 
 type Props = {
   setActivePage: (page: string) => void
@@ -276,9 +277,16 @@ export default function Account({ setActivePage }: Props) {
           <h2>{name}</h2>
           <p>{email}</p>
           <div className="badge-row">
-            <span className={`subscription-badge${isOwner ? ' owner-badge' : ''}`}>
-              {isOwner ? <><Crown size={10} style={{ marginRight: 4 }} /> Owner Access</> : subscription}
-            </span>
+            {!isOwner && SUBSCRIPTIONS_ENABLED && (
+              <span className="subscription-badge">
+                {subscription}
+              </span>
+            )}
+            {isOwner && (
+              <span className={`subscription-badge${isOwner ? ' owner-badge' : ''}`}>
+                <Crown size={10} style={{ marginRight: 4 }} /> Owner Access
+              </span>
+            )}
             <span className="stat-mini">{practiced} Tests</span>
           </div>
         </div>
@@ -374,7 +382,7 @@ export default function Account({ setActivePage }: Props) {
         })}
       </div>
 
-      {!isOwner && (
+      {!isOwner && SUBSCRIPTIONS_ENABLED && (
         <div className="upgrade-card">
           <div className="upgrade-left">
             <div className="crown-icon"><Crown size={20} /></div>

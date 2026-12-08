@@ -13,8 +13,6 @@ import Result from './pages/Result'
 import PracticeHistory from './pages/PracticeHistory'
 import Review from './pages/Review'
 import AdminDashboard from './pages/AdminDashboard'
-import TestInstructions from './pages/TestInstructions'
-import QuestionYears from './pages/QuestionYears'
 import GeneralKnowledge from './pages/GeneralKnowledge'
 import LandingMobile from './pages/LandingMobile'
 import Login from './pages/Login'
@@ -23,12 +21,12 @@ import Payment from './pages/Payment'
 import type { CheckoutDetails } from './pages/Register'
 import Activation from './pages/Activation'
 import PaymentReceived from './pages/PaymentReceived'
-import DemoExperience from './pages/DemoExperience'
 import Renew from './pages/Renew'
 import SubscriptionExpired from './pages/SubscriptionExpired'
 import SubscriptionBanner from './components/SubscriptionBanner'
 import SyncStatus from './components/SyncStatus'
 import type { TestConfigType } from './types'
+import { SUBSCRIPTIONS_ENABLED } from './featureFlags'
 import { AuthProvider } from './context/AuthContext'
 import { SubscriptionProvider, useSubscription } from './context/SubscriptionContext'
 import { ThemeProvider } from './theme'
@@ -56,7 +54,6 @@ function AppShell() {
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [homeSearchQuery, setHomeSearchQuery] = useState('')
-  const [demoSection, setDemoSection] = useState('home')
   const [checkoutDetails, setCheckoutDetails] = useState<CheckoutDetails | null>(null)
   const [selectedExam, setSelectedExam] = useState<any>(null)
   const [testConfig, setTestConfig] = useState<TestConfigType>({
@@ -87,7 +84,7 @@ function AppShell() {
       }
     } else {
       // no user - if on protected page, force to landing
-      if (!['landing', 'login', 'register', 'activation', 'paymentReceived', 'demo'].includes(page)) {
+      if (!['landing', 'login', 'register', 'activation', 'paymentReceived'].includes(page)) {
         setPage('landing')
       }
     }
@@ -119,13 +116,14 @@ function AppShell() {
     setPage(p)
   }
 
-  const hideNavbarPages = ['landing', 'login', 'register', 'payment', 'paymentReceived', 'activation', 'renew', 'subscriptionExpired', 'subjects', 'questionYears', 'testConfig', 'testInstructions', 'test', 'result', 'review', 'admin', 'generalKnowledge']
+  const hideNavbarPages = ['landing', 'login', 'register', 'payment', 'paymentReceived', 'activation', 'renew', 'subscriptionExpired', 'subjects', 'testConfig', 'test', 'result', 'review', 'admin', 'generalKnowledge']
   const AdminAny = AdminDashboard as any
 
-  // The backend answers 403 once the subscription lapses. Until it is renewed,
+// The backend answers 403 once the subscription lapses. Until it is renewed,
   // every signed-in page is replaced by the blocked screen.
-  const isPublicPage = ['landing', 'login', 'register', 'payment', 'paymentReceived', 'activation', 'demo', 'admin'].includes(page)
-  const showBlocked = !isAdminApp && blocked && !isPublicPage && page !== 'renew' && page !== 'subscriptionExpired'
+  // While the subscription system is hidden (SUBSCRIPTIONS_ENABLED = false) no
+  // student is ever blocked, regardless of subscription state.
+  const showBlocked = SUBSCRIPTIONS_ENABLED && !isAdminApp && blocked && !isPublicPage && page !== 'renew' && page !== 'subscriptionExpired'
   const effectivePage = showBlocked ? 'subscriptionExpired' : page
   const showNavbar = !isAdminApp && !hideNavbarPages.includes(effectivePage)
 
@@ -144,22 +142,20 @@ function AppShell() {
     <div className={`app-shell${showNavbar ? ' app-shell-workspace' : ''}`} style={{ background: 'var(--bg-main)', minHeight: '100vh' }}>
       {showNavbar && (
         <Navbar
-          activePage={page === 'demo' ? demoSection : page}
+          activePage={page}
           setActivePage={navigateTo}
           sidebarCollapsed={sidebarCollapsed}
           setSidebarCollapsed={setSidebarCollapsed}
           searchQuery={homeSearchQuery}
           setSearchQuery={setHomeSearchQuery}
-          demoMode={page === 'demo'}
-          onDemoNavigate={setDemoSection}
         />
       )}
 
-      <main className={`app-main${showNavbar ? ' app-main-sidebar' : ''}${['questionYears', 'testConfig', 'testInstructions'].includes(page) ? ' app-main-setup' : ''}${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
-        {showNavbar && <SubscriptionBanner onRenew={() => navigateTo('renew')} />}
+      <main className={`app-main${showNavbar ? ' app-main-sidebar' : ''}${page === 'testConfig' ? ' app-main-setup' : ''}${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
+        {showNavbar && SUBSCRIPTIONS_ENABLED && <SubscriptionBanner onRenew={() => navigateTo('renew')} />}
         {!isAdminApp && <SyncStatus />}
-        {effectivePage === 'subscriptionExpired' && <SubscriptionExpired setActivePage={navigateTo} />}
-        {effectivePage === 'renew' && <Renew setActivePage={navigateTo} />}
+        {SUBSCRIPTIONS_ENABLED && effectivePage === 'subscriptionExpired' && <SubscriptionExpired setActivePage={navigateTo} />}
+        {SUBSCRIPTIONS_ENABLED && effectivePage === 'renew' && <Renew setActivePage={navigateTo} />}
         {!showBlocked && (
           <>
             {page === 'landing' && <LandingMobile setActivePage={navigateTo} />}
@@ -174,14 +170,11 @@ function AppShell() {
           {page === 'payment' && checkoutDetails && <Payment details={checkoutDetails} setActivePage={navigateTo} />}
           {page === 'activation' && <Activation setActivePage={navigateTo} />}
           {page === 'paymentReceived' && <PaymentReceived setActivePage={navigateTo} />}
-          {page === 'demo' && <DemoExperience setActivePage={navigateTo} section={demoSection} setSection={setDemoSection} searchQuery={homeSearchQuery} setSearchQuery={setHomeSearchQuery} />}
 
           {page === 'home' && <Home setActivePage={navigateTo} setSelectedExam={setSelectedExam} setTestConfig={setTestConfig} searchQuery={homeSearchQuery} setSearchQuery={setHomeSearchQuery} />}
           {page === 'exams' && <Exams setActivePage={navigateTo} setSelectedExam={setSelectedExam} setTestConfig={setTestConfig} />}
-          {page === 'subjects' && <Subjects setActivePage={navigateTo} setTestConfig={setTestConfig} selectedExam={selectedExam} selectedExamId={testConfig.examId || testConfig.customExamId} configuredSubjects={testConfig.subjects} testConfig={testConfig} />}
-          {page === 'questionYears' && <QuestionYears setActivePage={navigateTo} testConfig={testConfig} setTestConfig={setTestConfig} />}
+          {(page === 'subjects' || page === 'testConfig') && <Subjects setActivePage={navigateTo} setTestConfig={setTestConfig} selectedExam={selectedExam} selectedExamId={testConfig.examId || testConfig.customExamId} configuredSubjects={testConfig.subjects} testConfig={testConfig} />}
           {page === 'testConfig' && <TestConfig setActivePage={navigateTo} testConfig={testConfig} setTestConfig={setTestConfig} selectedExam={selectedExam} />}
-          {page === 'testInstructions' && <TestInstructions setActivePage={navigateTo} testConfig={testConfig} />}
           {page === 'test' && <Test setActivePage={navigateTo} testConfig={testConfig} />}
           {page === 'result' && <Result setActivePage={navigateTo} />}
           {page === 'review' && <Review setActivePage={navigateTo} />}

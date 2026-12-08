@@ -1054,3 +1054,319 @@ body {
 [data-theme="light"] .home-header .hero-btn { background: #FFFFFF !important; color: #1d4be3 !important; }
 [data-theme="light"] .exam-header .exam-title { color: #FFFFFF !important; }
 [data-theme="light"] .exam-header .exam-subtitle { color: #E5E7EB !important; }
+
+/* Mobile-only simplified exam interface */
+@media (max-width: 959px) {
+  .navbar {
+    border-bottom: 0;
+  }
+
+  .navbar-container {
+    min-height: 58px;
+  }
+
+  .nav-links,
+  .navbar-user,
+  .bottom-nav,
+  .nav-item {
+    display: none !important;
+  }
+
+  .home-container,
+  .exams-container,
+  .study-page,
+  .history-section,
+  .account-page,
+  .general-container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 12px 12px 28px;
+  }
+
+  .hero-search-bar {
+    margin-bottom: 12px;
+  }
+
+  .home-header {
+    height: 188px;
+    border-radius: 18px;
+    margin-bottom: 12px;
+  }
+
+  .header-content,
+  .header-content-exam {
+    padding: 18px;
+  }
+
+  .home-title {
+    font-size: 21px;
+  }
+
+  .home-subtitle {
+    margin: 5px 0 12px;
+  }
+
+  .hero-btn {
+    min-height: 40px;
+  }
+
+  .stats-grid1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .stats-card {
+    min-height: 92px;
+    border-radius: 14px;
+    padding: 12px;
+  }
+
+  .stat-icon {
+    margin-bottom: 7px;
+  }
+
+  .section-header {
+    margin: 18px 2px 10px;
+  }
+
+  .exam-type-grid,
+  .exam-list,
+  .exams-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+  }
+
+  .exam-type-card,
+  .exam-card1 {
+    min-height: 126px;
+    border-radius: 16px;
+    padding: 12px;
+  }
+
+  .exam-card1,
+  .exam-card {
+    align-items: flex-start;
+  }
+
+  .exam-icon-wrap1,
+  .exam-icon-wrap {
+    width: 40px;
+    height: 40px;
+  }
+
+  .exam-info h4,
+  .exam-title {
+    font-size: 14px;
+  }
+
+  .exam-info p,
+  .exam-meta {
+    font-size: 11px;
+  }
+
+  .home-extra-sections,
+  .quick-practice-list,
+  .upcoming-exam-list,
+  .subject-list,
+  .topic-list {
+    gap: 8px;
+  }
+
+  .home-extra-section,
+  .quick-practice-card,
+  .upcoming-exam-card,
+  .topic-card,
+  .study-mode-card {
+    border-radius: 14px;
+  }
+
+  .exams-page1,
+  .config-page {
+    max-width: 680px;
+    margin: 0 auto;
+    padding-bottom: 92px;
+  }
+
+  .exams-topbar {
+    padding: 10px 12px;
+  }
+
+  .topbar-main {
+    margin-bottom: 10px;
+  }
+
+  .search-wrapper.small,
+  .search-wrapper {
+    margin-bottom: 8px;
+  }
+
+  .alert-card {
+    border-radius: 12px;
+  }
+
+  .subject-list {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+  }
+
+  .subject-card {
+    min-height: 0;
+    padding: 14px 16px;
+    gap: 12px;
+    border: 1px solid #2a2a2a;
+    border-radius: 16px;
+    background: #1e1e1e;
+  }
+
+  .subject-card.selected {
+    background: #1a1f3d;
+    border-color: var(--primary);
+  }
+
+  .subject-card.required {
+    opacity: 0.9;
+  }
+
+  .subject-icon-wrap {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--bg-raised, #1e1e1e);
+    color: var(--text-secondary, #8f9091);
+  }
+
+  .subject-card.selected .subject-icon-wrap {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .subject-name {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .subject-meta {
+    display: block;
+  }
+
+  .checkbox {
+    display: none;
+  }
+
+  .subject-chevron {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: #2a2a2a;
+    color: #9ca3af;
+  }
+
+  .subject-card:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .sticky-continue {
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .btn-continue,
+  .continue-btn,
+  .start-test-btn.primary,
+  .start-test-btn {
+    min-height: 52px;
+    border-radius: 14px;
+  }
+
+  .config-page {
+    padding: 12px 12px 92px;
+  }
+
+  .config-header {
+    margin-bottom: 10px;
+  }
+
+  .config-card {
+    border-radius: 16px;
+    margin-bottom: 8px;
+  }
+
+  .duration-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .test-page1 {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+
+  .test-header {
+    min-height: 58px;
+    padding: 9px 12px;
+  }
+
+  .test-body {
+    padding: 10px 12px 16px;
+  }
+
+  .account {
+    margin: 10px 12px 0;
+  }
+
+  .question-card {
+    border-radius: 16px;
+    padding: 16px;
+  }
+
+  .question-text {
+    font-size: 16px;
+    margin-bottom: 16px;
+  }
+
+  .option-btn {
+    min-height: 58px;
+    border-radius: 14px;
+  }
+
+  .test-footer {
+    gap: 7px;
+    padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+  }
+
+  .grid-btn {
+    width: 72px;
+  }
+
+  .nav-btn,
+  .submit-btn,
+  .grid-btn {
+    height: 52px;
+  }
+
+  .grid-modal {
+    border-radius: 20px 20px 0 0;
+  }
+
+  .landing-hero,
+  .landing-header {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .landing-hero {
+    padding: 22px 14px 28px;
+  }
+
+  .landing-card {
+    border-radius: 16px;
+  }
+
+  .landing-card img {
+    height: 170px;
+  }
+}
+

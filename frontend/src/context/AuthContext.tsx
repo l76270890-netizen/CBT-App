@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { API_URL as API, SCHOOL_ID } from '../config'
 import { apiRequest } from '../api';
 import { syncAllQuestions } from '../offline/sync';
+import { DEV_USER, enterDevMode as armDevMode, exitDevMode as disarmDevMode, isDevUser } from '../devMode';
 
 const AuthContext = createContext<any>(null)
 
@@ -15,7 +16,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (!user) return
+    if (!user || isDevUser(user)) return
     const heartbeat = () => {
       void apiRequest('/api/students/me/heartbeat', { method: 'POST', body: JSON.stringify({}) }).catch(() => {})
     }
@@ -29,7 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // returns. syncAllQuestions is idempotent and incremental, so this is safe to
   // call repeatedly.
   useEffect(() => {
-    if (!user?.user_id) return
+    if (!user?.user_id || isDevUser(user)) return
     const run = () => { void syncAllQuestions() }
     run()
     window.addEventListener('online', run)
@@ -73,7 +74,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(data)
   }
 
+  // Developer Mode: a localhost-only mock student session. No backend call is
+  // made, no admin/owner privileges are granted, and it is compiled out of
+  // production builds.
+  const enterDevMode = () => {
+    const devUser = armDevMode()
+    localStorage.setItem('cbt_user', JSON.stringify(devUser))
+    setUser(devUser)
+    return { success: true, data: devUser }
+  }
+
   const logout = () => {
+    disarmDevMode()
     localStorage.removeItem('cbt_user')
     localStorage.removeItem('token')
     setUser(null)
@@ -135,7 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, setUserData, updateUser, updateAvatar, loginDirect: setUserData }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, setUserData, updateUser, updateAvatar, enterDevMode, loginDirect: setUserData }}>
       {children}
     </AuthContext.Provider>
   )

@@ -8,6 +8,7 @@ import {
   type SubscriptionStatus,
 } from '../subscription'
 import { storeOfflineEntitlement } from '../offline/entitlement'
+import { SUBSCRIPTIONS_ENABLED } from '../featureFlags'
 
 const STATUS_PATH = '/api/students/me/subscription'
 const POLL_INTERVAL_MS = 60 * 1000
@@ -59,7 +60,8 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     }
     const ownerAccess = !!(next && next.plan === 'owner' && !next.expired)
     // A fresh, active status means the renewal went through. Owners are never blocked.
-    setBlocked(ownerAccess ? false : (next ? next.expired : false))
+    // While subscriptions are hidden, nobody is ever blocked.
+    setBlocked(SUBSCRIPTIONS_ENABLED && !ownerAccess ? (next ? next.expired : false) : false)
     return next
   }, [userId])
 
@@ -70,7 +72,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       const payload = await apiRequest<unknown>(STATUS_PATH)
       return applyStatus(parseSubscriptionStatus(payload))
     } catch (requestError) {
-      if (isSubscriptionBlockedError(requestError) && !userIsOwner) {
+      if (SUBSCRIPTIONS_ENABLED && isSubscriptionBlockedError(requestError) && !userIsOwner) {
         setBlocked(true)
       } else if (!isSubscriptionBlockedError(requestError)) {
         // A 5xx or network failure is not an expiry: keep the last known status
@@ -84,7 +86,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   }, [userId, applyStatus, userIsOwner])
 
   const reportBlocked = useCallback(() => {
-    if (!userIsOwner) setBlocked(true)
+    if (SUBSCRIPTIONS_ENABLED && !userIsOwner) setBlocked(true)
   }, [userIsOwner])
   const clearError = useCallback(() => setError(null), [])
   const clearBlocked = useCallback(() => {
@@ -96,7 +98,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   // every 403 is a subscription expiry (e.g. origin/CSRF checks, ownership checks).
   // Only block on explicit subscription-expiry signals from the backend/status. Owners are never blocked.
   useEffect(() => {
-    if (!userId || isOwner) {
+    if (!userId || isOwner || !SUBSCRIPTIONS_ENABLED) {
       setSubscriptionBlockedListener(null)
       if (isOwner) setBlocked(false)
       return
@@ -123,7 +125,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 
   // Tick the countdown locally between polls.
   useEffect(() => {
-    if (!userId || !status?.active || isOwner) return
+    if (!userId || !status?.active || isOwner || !SUBSCRIPTIONS_ENABLED) return
     const interval = window.setInterval(() => {
       const now = Date.now()
       const elapsed = now - lastSyncRef.current
@@ -131,7 +133,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       setStatus(current => {
         if (!current?.active) return current
         const next = tickSubscriptionStatus(current, elapsed)
-        if (next.expired) setBlocked(true)
+        if (next.expired && SUBSCRIPTIONS_ENABLED) setBlocked(true)
         return next
       })
     }, TICK_INTERVAL_MS)

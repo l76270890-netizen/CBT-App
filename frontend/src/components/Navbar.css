@@ -977,8 +977,8 @@ body {
     height: 30px;
   }
 
-  #root:has(.bottom-nav) :is(.home-container, .exams-container, .study-page, .history-section, .account-page) {
-    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  :is(.home-container, .exams-container, .study-page, .history-section, .account-page) {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
   }
 }
 
@@ -994,4 +994,17 @@ body {
   .span {
     font-size: 17px;
   }
+}
+/* ---- Developer Mode chip (localhost only) ---- */
+.dev-mode-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #3a1f1f;
+  color: #fca5a5;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
 }

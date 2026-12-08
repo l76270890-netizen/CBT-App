@@ -6,6 +6,10 @@
 
 const ENTITLEMENT_KEY = "examcore:offline-entitlement";
 
+// Feature flag mirror: while subscriptions are hidden, offline access never
+// expires. See frontend/src/featureFlags.ts.
+const SUBSCRIPTIONS_ENABLED = false;
+
 export type OfflineEntitlement = {
   /** ISO expiry from the server (subscription_expires_at). */
   expiresAt: string | null;
@@ -42,6 +46,7 @@ export function readOfflineEntitlement(): OfflineEntitlement | null {
 
 /** True when offline access is no longer allowed (expired, non-owner). */
 export function offlineAccessExpired(now: number = Date.now()): boolean {
+  if (!SUBSCRIPTIONS_ENABLED) return false;
   const entitlement = readOfflineEntitlement();
   if (!entitlement) return false;
   if (entitlement.owner) return false;

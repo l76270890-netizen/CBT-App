@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { BookOpen, Calculator, Atom, Beaker, Zap, Landmark, DollarSign, Library, ArrowLeft, Search, Check } from 'lucide-react'
+import { BookOpen, Calculator, Globe2, Library, Cross, HandCoins, NotebookText, Landmark, ArrowLeft, Search, Check, ChevronRight } from 'lucide-react'
 import './Subjects.css'
 import { apiRequest } from '../api'
 import { loadCachedSubjectAvailability } from '../offline/questions'
@@ -42,8 +42,13 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
   const iconMap: any = {
     'Use of English': BookOpen, 'English Language': BookOpen, 'English': BookOpen,
     'Mathematics': Calculator, 'Maths': Calculator,
-    'Biology': Atom, 'Chemistry': Beaker, 'Physics': Zap,
-    'Government': Landmark, 'Economics': DollarSign, 'Literature': Library,
+    'Biology': Globe2, 'Chemistry': Globe2, 'Physics': Globe2,
+    'Geography': Globe2,
+    'Government': Landmark,
+    'Christian Religious Studies': Cross,
+    'Commerce': HandCoins,
+    'Principles of Accounting': NotebookText,
+    'Economics': HandCoins, 'Literature': Library,
     'Literature in English': Library,
   }
 
@@ -128,7 +133,6 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
   const toggleSubject = (subjectData: SubjectItem) => {
     setSelectionError("")
     if (isJamb) {
-      const allYears = Array.from(new Set(Object.keys(subjectData.questionsByYear || {}))).sort((a, b) => Number(b) - Number(a))
       setSelectedSubjects([subjectData])
       setTestConfig((prev: any) => ({
         ...prev,
@@ -139,7 +143,8 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
         subject: subjectData.subject,
         selectedSubject: subjectData.subject,
         totalQuestions: subjectData.questions || 0,
-        year: allYears[0] ? String(allYears[0]) : '',
+        // No year selection step: draw from every available year for this subject.
+        year: 'All',
         years: undefined,
         yearRangeLabel: undefined,
         yearRange: undefined,
@@ -150,7 +155,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
         topic: 'All Topics',
         showAnswers: prev.mode === 'practice',
       }))
-      setActivePage('questionYears')
+      setActivePage('testConfig')
       return
     }
     const isSelected = selectedSubjects.find(s => s.subject === subjectData.subject)
@@ -193,6 +198,36 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
     const totalQuestions = selectedSubjects.reduce((sum, s) => sum + s.questions, 0)
     const allYears = Array.from(new Set(selectedSubjects.flatMap(s => Object.keys(s.questionsByYear || {})))).sort((a, b) => Number(b) - Number(a))
     const defaultYear = allYears[0] || ''
+    // CBT skips the configuration page: fixed per-subject question quotas.
+    if (isCbt) {
+      const quotaFor = (name: string) => {
+        const key = name.trim().toLowerCase()
+        if (key.includes('english')) return 60
+        if (key.includes('mathemat') || key === 'maths' || key === 'math') return 50
+        return 40
+      }
+      const subjectQuotas: Record<string, number> = {}
+      for (const s of selectedSubjects) subjectQuotas[s.subject.trim().toLowerCase()] = quotaFor(s.subject)
+      const quotaTotal = selectedSubjects.reduce((sum, s) => sum + quotaFor(s.subject), 0)
+      setTestConfig((prev: any) => ({
+        ...prev,
+        examType: selectedExam,
+        subjects: selectedSubjects,
+        totalQuestions: quotaTotal,
+        subjectQuotas,
+        year: 'All',
+        duration: Math.ceil(quotaTotal * 1.2) || 60,
+        mode: 'exam',
+        difficulty: 'General',
+        showAnswers: false,
+        fromStudy: false,
+        topic: 'All Topics',
+        jambFlow: false,
+        jambLockedSelection: false,
+      }))
+      setActivePage('test')
+      return
+    }
     setTestConfig((prev: any) => ({ ...prev, examType: selectedExam, subjects: selectedSubjects, totalQuestions, year: defaultYear, duration: Math.ceil(totalQuestions * 1.2) || 60, mode: prev.mode || 'exam', difficulty: prev.difficulty || 'Normal', showAnswers: prev.mode === 'practice', fromStudy: (prev.mode || 'exam') === 'practice' ? !!prev.fromStudy : false, topic: 'All Topics' }))
     setActivePage('testConfig')
   }
@@ -200,7 +235,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
   const totalQs = selectedSubjects.reduce((sum, s) => sum + s.questions, 0)
 
   return (
-    <div className="exams-page1">
+    <div className={`exams-page1${isJamb ? ' jamb-page' : ''}`}>
       <div className="exams-topbar">
         <div className="topbar-main">
           <button className="back-btn1" onClick={() => setActivePage('home')}><ArrowLeft size={18} /></button>
@@ -218,11 +253,12 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
               const Icon = iconMap[item.subject] || BookOpen
               const selected = isSelected(item.subject)
               return (
-                <div key={item.subject} className={`subject-card ${selected ? 'selected' : ''} ${item.required ? 'required' : ''}`} onClick={() => toggleSubject(item)}>
-                  <div className="subject-icon-wrap" style={{ background: selected ? 'var(--primary, #1d4be3)' : 'var(--bg-raised, #1e1e1e)', color: selected ? '#fff' : 'var(--text-secondary, #8f9091)' }}><Icon size={20} /></div>
-                  <div className="subject-details"><div className="subject-name">{item.subject}{item.required && <span className="required-badge">REQUIRED</span>}</div><div className="subject-meta">{item.questions} Questions{!isCbt && <> • {item.years}</>}</div></div>
-                  <div className="checkbox">{selected && <Check size={14} />}</div>
-                </div>
+                <button key={item.subject} type="button" className={`subject-card ${selected ? 'selected' : ''} ${item.required ? 'required' : ''}`} aria-pressed={selected} onClick={() => toggleSubject(item)}>
+                  <span className="subject-icon-wrap"><Icon size={20} /></span>
+                  <span className="subject-details"><span className="subject-name">{item.subject}{item.required && <span className="required-badge">REQUIRED</span>}</span>{!isJamb && <span className="subject-meta">{item.questions} Questions{!isCbt && <> • {item.years}</>}</span>}</span>
+                  <span className="checkbox" aria-hidden="true">{selected && <Check size={14} />}</span>
+                  <span className="subject-chevron" aria-hidden="true"><ChevronRight size={20} /></span>
+                </button>
               )
             })}
           </div>

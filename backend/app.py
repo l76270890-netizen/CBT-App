@@ -378,6 +378,19 @@ SUBSCRIPTION_PLANS = {
     "semiannual": {"amount": 340000, "price": 3400, "duration_months": 6, "label": "6 Months"},
 }
 
+# Feature flag: the subscription system is temporarily hidden/inactive for all
+# users. When False, subscription expiry is never enforced and no student is
+# blocked for lacking an active subscription. Every subscription table, plan,
+# price, Paystack route and helper below is preserved untouched; set the
+# SUBSCRIPTIONS_ENABLED environment variable to "1" (or flip this default) to
+# reactivate the whole system with no other code changes.
+SUBSCRIPTIONS_ENABLED = os.environ.get("SUBSCRIPTIONS_ENABLED", "0").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+
 
 def utcnow():
     return datetime.utcnow()
@@ -1235,6 +1248,10 @@ def sync_student_subscription_status(user):
     - If the subscription has expired, mark the account expired.
     - If there is no subscription record, leave account_status unchanged.
     """
+    if not SUBSCRIPTIONS_ENABLED:
+        # Subscriptions are temporarily disabled: never flip an account to
+        # "expired" because of a lapsed subscription.
+        return
     if not user or is_owner_account(user):
         return
     if user.role != "student" or not user.subscription_expires_at:
@@ -1278,6 +1295,8 @@ def subscription_expiring_soon(user, threshold_hours=5):
 def enforce_subscription_expiry(user):
     """If a user's subscription has expired, mark account as expired and return False.
     Returns True if the subscription is still active (or no subscription required)."""
+    if not SUBSCRIPTIONS_ENABLED:
+        return True
     if is_owner_account(user):
         return True
     now = utcnow()
@@ -1326,13 +1345,17 @@ def require_auth(fn):
                 except SQLAlchemyError:
                     db.session.rollback()
         # Admin/owner accounts do not have subscription expiry constraints; enforce only for non-owner students.
-        if user.role == "student" and not owner:
+        if SUBSCRIPTIONS_ENABLED and user.role == "student" and not owner:
             sync_student_subscription_status(user)
         if user.account_status != "active":
-            if (user.role == "student" and not owner and user.subscription_expires_at
+            if (SUBSCRIPTIONS_ENABLED and user.role == "student" and not owner
+                    and user.subscription_expires_at
                     and user.subscription_expires_at <= utcnow()):
                 return api_error("Your subscription has expired.", 403, "subscription_expired")
-            return api_error("This account is not active or assigned to a school.", 403, "account_unavailable")
+            if SUBSCRIPTIONS_ENABLED:
+                return api_error("This account is not active or assigned to a school.", 403, "account_unavailable")
+            # Subscriptions are temporarily disabled: a lapsed subscription must
+            # never lock a student out of the app.
         g.current_user = user
         g.auth_session = session
         return fn(*args, **kwargs)
@@ -1517,13 +1540,16 @@ def authenticate(data, admins_only=False):
                 db.session.commit()
             except SQLAlchemyError:
                 db.session.rollback()
-    if user.role == "student" and not owner:
+    if SUBSCRIPTIONS_ENABLED and user.role == "student" and not owner:
         sync_student_subscription_status(user)
     if user.account_status != "active":
-        if (user.role == "student" and not owner and user.subscription_expires_at
+        if (SUBSCRIPTIONS_ENABLED and user.role == "student" and not owner
+                and user.subscription_expires_at
                 and user.subscription_expires_at <= utcnow()):
             return api_error("Your subscription has expired.", 403, "subscription_expired")
-        return api_error("This account is not active or assigned to a school.", 403, "account_unavailable")
+        if SUBSCRIPTIONS_ENABLED:
+            return api_error("This account is not active or assigned to a school.", 403, "account_unavailable")
+        # Subscriptions are temporarily disabled: allow the student to sign in.
     if admins_only and user.role not in ADMIN_ROLES:
         return api_error("This account does not have an admin workspace role.", 403, "forbidden")
     raw = issue_session(user)

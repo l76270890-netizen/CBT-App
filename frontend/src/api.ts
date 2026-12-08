@@ -1,4 +1,5 @@
 import { API_URL } from "./config";
+import { devFallbackResponse, isAuthPath, isDevMode } from "./devMode";
 
 type SubscriptionBlockedListener = (error?: { status?: number; code?: string; message?: string }) => void;
 let subscriptionBlockedListener: SubscriptionBlockedListener | null = null;
@@ -114,14 +115,32 @@ async function performApiRequest<T>(path: string, init: RequestInit): Promise<T>
 
   for (let attempt = 0; attempt < RATE_LIMIT_MAX_ATTEMPTS; attempt += 1) {
     await waitForRateLimitGate();
-    const response = await fetch(`${API_URL}${path}`, {
-      ...init,
-      credentials: "include",
-      headers,
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${API_URL}${path}`, {
+        ...init,
+        credentials: "include",
+        headers,
+      });
+    } catch (networkError) {
+      // Developer Mode (localhost only): keep the UI usable with the backend
+      // down by serving local empty-state payloads. Auth calls still fail.
+      if (isDevMode() && !isAuthPath(path)) {
+        console.warn("[api] dev mode: backend unreachable, using local fallback for", path);
+        return devFallbackResponse(path) as T;
+      }
+      throw networkError;
+    }
     const { responseText, body } = await readResponse(response);
 
     if (response.ok) return body as T;
+
+    // Developer Mode: never let an offline/ unauthorised backend break local
+    // UI testing. Auth endpoints are excluded so real login still reports.
+    if (isDevMode() && !isAuthPath(path) && [401, 403, 404, 500, 502, 503, 504].includes(response.status)) {
+      console.warn(`[api] dev mode: backend returned ${response.status}, using local fallback for`, path);
+      return devFallbackResponse(path) as T;
+    }
 
     const message = body?.error ?? body?.message;
     const code = typeof body?.code === "string" ? body.code : undefined;

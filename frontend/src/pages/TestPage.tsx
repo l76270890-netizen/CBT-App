@@ -46,6 +46,9 @@ export default function Test({ setActivePage, testConfig }: Props) {
       setLoading(true)
       deadlineRef.current = null
       let fetched: Question[] = []
+      const selectedSubjectKeys = new Set(
+        (subjectsList.length ? subjectsList : [singleSubject]).map(subject => subject.trim().toLowerCase()),
+      )
 
       // 1. Try localStorage (from admin)
       try {
@@ -61,7 +64,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
             answer: toAnswerIndex(d.answer ?? d.correctAnswer),
             explanation: d.explanation || '',
             topic: d.topic || ''
-          }))
+          })).filter((question: Question) => selectedSubjectKeys.has(question.subject.trim().toLowerCase()))
           localStorage.removeItem('current_questions')
         }
       } catch {}
@@ -70,7 +73,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
       let fetchedFromIdx: Question[] = []
       const idxQuestions = await getAllQuestions()
       for (const q of idxQuestions) {
-        if (!q || (!q.id && q.subject === singleSubject)) continue
+        if (!q || !selectedSubjectKeys.has(String(q.subject || '').trim().toLowerCase())) continue
         fetchedFromIdx.push({
           id: String(q.id),
           subject: q.subject,
@@ -84,11 +87,13 @@ export default function Test({ setActivePage, testConfig }: Props) {
       }
       fetched = [...fetchedFromIdx, ...fetched]
 
-      // 2. Try the backend only when we have the exam ID and a subject.
-      if (fetched.length === 0 && examId && subjectsList.length > 0) {
-        let allFetched: Question[] = []
+      // Fill subjects that aren't already present in the local question bank.
+      if (examId && subjectsList.length > 0) {
+        const loadedSubjectKeys = new Set(fetched.map(question => question.subject.trim().toLowerCase()))
+        const backendQuestions: Question[] = []
         try {
           for (const sub of subjectsList) {
+            if (loadedSubjectKeys.has(sub.trim().toLowerCase())) continue
             try {
               const query = new URLSearchParams({ examId: String(examId), subject: sub })
               if (testConfig.year && testConfig.year !== 'All Years' && testConfig.year !== 'All') query.set('year', String(testConfig.year))
@@ -98,7 +103,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
                 const data = Array.isArray(payload) ? payload : Array.isArray((payload as any)?.questions) ? (payload as any).questions : []
                 if (data.length > 0) {
                   const mapped = data.map((d: any) => ({
-                    id: d.id,
+                    id: String(d.id ?? `${sub}-${String(d.question || '').slice(0, 40)}`),
                     subject: d.subject || sub,
                     question: d.question,
                     imageUrl: d.imageUrl || d.image_url || undefined,
@@ -107,17 +112,21 @@ export default function Test({ setActivePage, testConfig }: Props) {
                     explanation: d.explanation || '',
                     topic: d.topic || ''
                   })).filter((d: any) => d.question && Array.isArray(d.options) && d.options.length > 0)
-                  allFetched = [...allFetched,...mapped]
+                  backendQuestions.push(...mapped)
                 }
               }
             } catch {}
           }
         } catch {}
-        fetched = allFetched
+        if (backendQuestions.length) {
+          const byId = new Map(fetched.map(question => [String(question.id), question]))
+          for (const question of backendQuestions) byId.set(String(question.id), question)
+          fetched = Array.from(byId.values())
+        }
 
         // Persist backend questions (and images) so the exam can run offline.
-        for (const question of fetched) {
-          const id = question.id || `${singleSubject}-${question.question.slice(0, 40)}`
+        for (const question of backendQuestions) {
+          const id = question.id || `${question.subject}-${question.question.slice(0, 40)}`
           await putQuestion(id, {
             id,
             subject: question.subject,
@@ -166,11 +175,53 @@ export default function Test({ setActivePage, testConfig }: Props) {
         fetched = []
       }
 
-      const shuffled = fetched.sort(() => 0.5 - Math.random()).slice(0, testConfig.totalQuestions || fetched.length)
+      const shuffled = [...fetched].sort(() => 0.5 - Math.random())
       const requestedCount = testConfig.questionCount || testConfig.totalQuestions || fetched.length
-      const finalQuestions = requestedCount > 0 && requestedCount < shuffled.length
-        ? shuffled.slice(0, requestedCount)
-        : shuffled
+      const questionsBySubject = new Map<string, Question[]>()
+      for (const question of shuffled) {
+        const key = question.subject.trim().toLowerCase()
+        const group = questionsBySubject.get(key) || []
+        group.push(question)
+        questionsBySubject.set(key, group)
+      }
+      const subjectSamplingOrder: Question[][] = []
+      const sampledSubjectKeys = new Set<string>()
+      for (const subject of [...subjectsList, ...shuffled.map(question => question.subject)]) {
+        const key = subject.trim().toLowerCase()
+        if (sampledSubjectKeys.has(key)) continue
+        sampledSubjectKeys.add(key)
+        subjectSamplingOrder.push(questionsBySubject.get(key) || [])
+      }
+      const selectionLimit = requestedCount > 0 ? Math.min(requestedCount, shuffled.length) : shuffled.length
+      // CBT carries fixed per-subject quotas (English 60, Maths 50, others 40).
+      const quotas = (testConfig as any).subjectQuotas as Record<string, number> | undefined
+      let selectedQuestions: Question[] = []
+      if (quotas && Object.keys(quotas).length) {
+        for (const subject of subjectsList) {
+          const key = subject.trim().toLowerCase()
+          const quota = quotas[key] ?? 0
+          const group = questionsBySubject.get(key) || []
+          selectedQuestions.push(...group.slice(0, quota))
+        }
+      } else {
+        for (let round = 0; selectedQuestions.length < selectionLimit; round += 1) {
+          let addedQuestion = false
+          for (const group of subjectSamplingOrder) {
+            if (group[round]) {
+              selectedQuestions.push(group[round])
+              addedQuestion = true
+              if (selectedQuestions.length >= selectionLimit) break
+            }
+          }
+          if (!addedQuestion) break
+        }
+      }
+      const subjectOrder = new Map(subjectsList.map((subject, index) => [subject.trim().toLowerCase(), index]))
+      const finalQuestions = [...selectedQuestions].sort((a, b) => {
+        const aOrder = subjectOrder.get(a.subject.trim().toLowerCase()) ?? subjectsList.length
+        const bOrder = subjectOrder.get(b.subject.trim().toLowerCase()) ?? subjectsList.length
+        return aOrder - bOrder
+      })
       if (requestedCount > 0 && fetched.length < requestedCount) {
         setCountWarning(`Only ${fetched.length} of the requested ${requestedCount} questions were found. The test was built from the available question bank.`)
       } else {
@@ -286,11 +337,13 @@ export default function Test({ setActivePage, testConfig }: Props) {
   // once it reaches zero.
   useEffect(() => {
     if (loading || questions.length === 0) return
-    if (deadlineRef.current == null) {
+    if (!deadlineRef.current) {
+      // Keep the local start time so the countdown keeps running offline and survives
+      // page refreshes and switching between subjects.
       deadlineRef.current = Date.now() + timeLeft * 1000
     }
     const tick = () => {
-      const remaining = Math.max(0, Math.round((deadlineRef.current! - Date.now()) / 1000))
+      const remaining = Math.max(0, Math.round((deadlineRef.current - Date.now()) / 1000))
       setTimeLeft(remaining)
       if (remaining <= 0) {
         window.clearInterval(id)
@@ -299,7 +352,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
     }
     const id = window.setInterval(tick, 250)
     return () => window.clearInterval(id)
-  }, [loading, questions.length])
+  }, [])
 
   const formatTime = (s:number) => `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`
 
@@ -309,6 +362,13 @@ export default function Test({ setActivePage, testConfig }: Props) {
 
   const q = questions[current]
   const answeredCount = answers.filter(a=>a!==null).length
+  const testSubjects = Array.from(new Set([...subjectsList, ...questions.map(question => question.subject)].filter(Boolean)))
+  const currentSubjectQuestions = questions.filter(question => question.subject === q.subject)
+  const currentSubjectQuestionNumber = currentSubjectQuestions.findIndex(question => question === q) + 1
+  const subjectQuestionCounts = new Map(testSubjects.map(subject => [
+    subject,
+    questions.filter(question => question.subject === subject).length,
+  ]))
   // In Study/practice mode allow the student to reveal the answer and explanation on demand
   const studyMode = testConfig.mode === 'practice' || (!!testConfig.fromStudy && testConfig.mode !== 'exam')
   const revealed = studyMode && !!explanationVisible[current]
@@ -326,14 +386,48 @@ export default function Test({ setActivePage, testConfig }: Props) {
     })
   }
 
+  const switchSubject = (subject: string) => {
+    const idx = questions.findIndex(item => item.subject === subject)
+    if (idx >= 0) setCurrent(idx)
+  }
+
   return (
     <div className="test-page1">
       <div className="test-header">
-        <button className="exit-btn" onClick={()=>{if(confirm('Exit?')) setActivePage(testConfig.fromStudy? 'study' : 'test-config')}}>✕</button>
-        <div className="header-right"><button className="icon-btn" onClick={()=>setShowCalc(!showCalc)}>🧮</button><div className={`test-timer ${timeLeft<300?'warning':''}`}>⏱ {formatTime(timeLeft)}</div></div>
+        <div className="test-header-main">
+          <button className="exit-btn" aria-label="Exit test" onClick={()=>{if(confirm('Exit?')) setActivePage(testConfig.fromStudy ? 'classroom' : ((testConfig as any).subjectQuotas ? 'subjects' : 'testConfig'))}}>‹</button>
+          <h1 className="test-title">{titleVal}</h1>
+          <div className="header-right"><button className="icon-btn" aria-label="Open calculator" onClick={()=>setShowCalc(!showCalc)}>🧮</button><div className={`test-timer ${timeLeft<300?'warning':''}`} aria-label={`Time remaining ${formatTime(timeLeft)}`}>⏱ {formatTime(timeLeft)}</div></div>
+        </div>
+        <div className="subject-tabs" role="group" aria-label="Exam subjects">
+          {testSubjects.map(subject => {
+            const subjectCount = subjectQuestionCounts.get(subject) || 0
+            const selected = q.subject === subject
+            return (
+              <button
+                key={subject}
+                type="button"
+                aria-pressed={selected}
+                aria-label={`${subject}, ${subjectCount} questions`}
+                title={subjectCount ? `${subjectCount} questions` : 'No questions available'}
+                disabled={subjectCount === 0}
+                className={`tab-btn${selected ? ' active' : ''}`}
+                onClick={() => switchSubject(subject)}
+              >
+                {subject}
+              </button>
+            )
+          })}
+        </div>
       </div>
       {countWarning && <div className="count-warning-banner"><AlertTriangle size={14}/>{countWarning}</div>}
-      <div className="account"><div className="test-subject">{q.subject} {q.topic? `• ${q.topic}` : ''}</div><div className="test-q-count">Q {current+1}/{questions.length} • {answeredCount} Answered</div></div>
+      <div className="account">
+        <div>
+          <div className="test-q-count">Q.{currentSubjectQuestionNumber}</div>
+          {q.topic && <div className="test-topic-label">{q.topic}</div>}
+        </div>
+        <div className="test-q-count">{currentSubjectQuestionNumber}/{currentSubjectQuestions.length} in {q.subject} · {answeredCount} answered</div>
+      </div>
       <div className="test-body">
         <div className="question-card">
           <h2 className="question-text">{q.question}</h2>
@@ -368,6 +462,14 @@ export default function Test({ setActivePage, testConfig }: Props) {
         <button className="nav-btn" disabled={current===0} onClick={()=>setCurrent(c=>c-1)}>← Previous</button>
         <button className="grid-btn" onClick={()=>setShowGrid(true)}><span>{current+1}/{questions.length}</span><div className="progress-bar1"><div style={{width:`${(answeredCount/questions.length)*100}%`}}></div></div></button>
         {current===questions.length-1? <button className="submit-btn" onClick={handleSubmit}>Submit</button> : <button className="nav-btn primary" onClick={()=>setCurrent(c=>c+1)}>Next →</button>}
+      </div>
+      <div className="test-footer-mobile">
+        <div className="test-footer-mobile-nav">
+          <button type="button" className="mobile-nav-btn" disabled={current===0} onClick={()=>setCurrent(c=>c-1)}>‹ Back</button>
+          <button type="button" className="mobile-nav-btn" onClick={()=>setShowGrid(true)}>Goto ⌄</button>
+          <button type="button" className="mobile-nav-btn primary" disabled={current===questions.length-1} onClick={()=>setCurrent(c=>c+1)}>Next ›</button>
+        </div>
+        <button type="button" className="mobile-submit-btn" onClick={handleSubmit}>▣ Submit exam</button>
       </div>
       {showGrid && <div className="grid-overlay" onClick={()=>setShowGrid(false)}><div className="grid-modal" onClick={e=>e.stopPropagation()}><h3>Questions - {subjectsList.join(', ')} {filterTopic? `(${filterTopic})` : ''}</h3><div className="question-grid">{questions.map((_,i)=><button key={i} className={`grid-item ${answers[i]!==null?'answered':''} ${current===i?'active':''}`} onClick={()=>{setCurrent(i); setShowGrid(false)}}>{i+1}<small style={{display:'block', fontSize:9}}>{questions[i].subject.slice(0,3)}</small></button>)}</div><button className="submit-btn full" onClick={handleSubmit}>Submit Test - {questions.length} Qs</button></div></div>}
       {showCalc && <div className="calc-overlay" onClick={()=>setShowCalc(false)}><div className="calc-modal" onClick={e=>e.stopPropagation()}><div className="calc-header"><h3>Calc</h3><button onClick={()=>setShowCalc(false)}>✕</button></div><div className="calc-display">{calcInput}</div><div className="calc-keys">{['C','⌫','/','*','7','8','9','-','4','5','6','+','1','2','3','=','0','.'].map(k=><button key={k} className={`calc-key ${k==='='?'equals':''}`} onClick={()=>{if(k==='C') setCalcInput('0'); else if(k==='⌫') setCalcInput(p=>p.length>1?p.slice(0,-1):'0'); else if(k==='='){try{setCalcInput(Function(`"use strict";return (${calcInput})`)().toString())}catch{setCalcInput('Error')}} else setCalcInput(p=>p==='0'?k:p+k)}}>{k}</button>)}</div></div></div>}

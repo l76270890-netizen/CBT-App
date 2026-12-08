@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, CalendarDays, Check, Clock3 } from 'lucide-react'
 import './Auth.css'
+import { useAuth } from '../context/AuthContext'
+import { SUBSCRIPTIONS_ENABLED } from '../featureFlags'
 
 export type SubscriptionPlan = 'quarterly' | 'semiannual'
 export type CheckoutDetails = { name: string; email: string; plan: SubscriptionPlan }
@@ -14,18 +16,34 @@ export default function Register({
   onContinueToPayment: (details: CheckoutDetails) => void
   hidden?: boolean
 }) {
+  const { register } = useAuth()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null)
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleRegister = (event: FormEvent<HTMLFormElement>) => {
+  const handleRegister = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError('')
     if (!name.trim() || !email.trim() || !password || !confirmPassword) return setError('Fill all fields')
     if (password !== confirmPassword) return setError('Passwords do not match')
+    // Subscriptions hidden: create the account immediately, no plan or payment.
+    if (!SUBSCRIPTIONS_ENABLED) {
+      setSubmitting(true)
+      try {
+        const result = await register(name.trim(), email.trim(), password)
+        if (!result.success) return setError(result.message || 'Could not create your account.')
+        setActivePage('home')
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not create your account.')
+      } finally {
+        setSubmitting(false)
+      }
+      return
+    }
     if (!selectedPlan) return setError('Choose a subscription plan to continue')
     onContinueToPayment({ name: name.trim(), email: email.trim(), plan: selectedPlan })
   }
@@ -67,55 +85,54 @@ export default function Register({
               </div>
             </div>
 
-            <div className="auth-plan-section">
-              <div className="auth-plan-heading">
-                <div className="auth-card-eyebrow">PLANS FOR YOUR PREPARATION</div>
-                <h2>Choose Your Subscription</h2>
-                <p>Get full access to the CBT platform for the period you choose.</p>
+            {SUBSCRIPTIONS_ENABLED && (
+              <div className="auth-plan-section">
+                <div className="auth-plan-heading">
+                  <div className="auth-card-eyebrow">PLANS FOR YOUR PREPARATION</div>
+                  <h2>Choose Your Subscription</h2>
+                  <p>Get full access to the CBT platform for the period you choose.</p>
+                </div>
+                <div className="auth-plan-grid" role="radiogroup" aria-label="Choose your subscription">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={selectedPlan === 'quarterly'}
+                    className={`auth-plan-card${selectedPlan === 'quarterly' ? ' selected' : ''}`}
+                    onClick={() => setSelectedPlan('quarterly')}
+                  >
+                    <span className="auth-plan-top"><span className="auth-plan-icon"><Clock3 size={19} /></span>{selectedPlan === 'quarterly' && <span className="auth-plan-check"><Check size={14} /></span>}</span>
+                    <strong>3 Months Plan</strong>
+                    <span className="auth-plan-price">₦1,800</span>
+                    <span className="auth-plan-description">Full CBT platform access for three months.</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={selectedPlan === 'semiannual'}
+                    className={`auth-plan-card${selectedPlan === 'semiannual' ? ' selected' : ''}`}
+                    onClick={() => setSelectedPlan('semiannual')}
+                  >
+                    <span className="auth-plan-top"><span className="auth-plan-icon"><CalendarDays size={19} /></span>{selectedPlan === 'semiannual' && <span className="auth-plan-check"><Check size={14} /></span>}</span>
+                    <strong>6 Months Plan</strong>
+                    <span className="auth-plan-price">₦3,400</span>
+                    <span className="auth-plan-description">Full CBT platform access for six months.</span>
+                  </button>
+                </div>
               </div>
-              <div className="auth-plan-grid" role="radiogroup" aria-label="Choose your subscription">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={selectedPlan === 'quarterly'}
-                  className={`auth-plan-card${selectedPlan === 'quarterly' ? ' selected' : ''}`}
-                  onClick={() => setSelectedPlan('quarterly')}
-                >
-                  <span className="auth-plan-top"><span className="auth-plan-icon"><Clock3 size={19} /></span>{selectedPlan === 'quarterly' && <span className="auth-plan-check"><Check size={14} /></span>}</span>
-                  <strong>3 Months Plan</strong>
-                  <span className="auth-plan-price">₦1,800</span>
-                  <span className="auth-plan-description">Full CBT platform access for three months.</span>
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={selectedPlan === 'semiannual'}
-                  className={`auth-plan-card${selectedPlan === 'semiannual' ? ' selected' : ''}`}
-                  onClick={() => setSelectedPlan('semiannual')}
-                >
-                  <span className="auth-plan-top"><span className="auth-plan-icon"><CalendarDays size={19} /></span>{selectedPlan === 'semiannual' && <span className="auth-plan-check"><Check size={14} /></span>}</span>
-                  <strong>6 Months Plan</strong>
-                  <span className="auth-plan-price">₦3,400</span>
-                  <span className="auth-plan-description">Full CBT platform access for six months.</span>
-                </button>
-              </div>
-            </div>
+            )}
 
-            <p className="auth-phase-note">After payment, check your email for an activation PIN. Use it to activate your subscription.</p>
-            <button className="auth-btn-primary" type="submit">
-              Continue to Payment <ArrowRight size={17} />
+            {SUBSCRIPTIONS_ENABLED && (
+              <p className="auth-phase-note">After payment, check your email for an activation PIN. Use it to activate your subscription.</p>
+            )}
+            <button className="auth-btn-primary" type="submit" disabled={submitting}>
+              {submitting ? 'Creating your account...' : SUBSCRIPTIONS_ENABLED ? 'Continue to Payment' : 'Create account'} <ArrowRight size={17} />
             </button>
           </form>
 
-          <button type="button" className="auth-activation-link" onClick={() => setActivePage('activation')}>Have an activation PIN?</button>
-          <div className="auth-demo">
-            <div>
-              <strong>Want to explore before subscribing?</strong>
-              <p>Explore our CBT platform with a free demo account.</p>
-            </div>
-            <button type="button" onClick={() => setActivePage('demo')}>Try Free Demo</button>
-          </div>
-        </section>
+          {SUBSCRIPTIONS_ENABLED && (
+            <button type="button" className="auth-activation-link" onClick={() => setActivePage('activation')}>Have an activation PIN?</button>
+          )}
+          </section>
       </main>
     </div>
   )
