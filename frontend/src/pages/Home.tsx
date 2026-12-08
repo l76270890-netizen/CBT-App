@@ -249,7 +249,7 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
         <div className="search-wrapper">
           <Search className="search-icon" size={18} />
           <input type="text" className='hero-input-box' placeholder='Search JAMB, WAEC, NECO...' value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-          {searchQuery? (<button className="clear-btn" onClick={() => setSearchQuery("")}><X size={16} /></button>) : (<SlidersHorizontal size={16} className="funnel-icon" />)}
+          {searchQuery? (<button className="clear-btn" onClick={() => setSearchQuery("")}><X size={16} /></button>) : (<Funnel size={16} className="funnel-icon" />)}
         </div>
       </div>
        <section className="home-header" aria-label="Featured study images" onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)}>

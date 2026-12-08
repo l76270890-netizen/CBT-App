@@ -54,6 +54,10 @@ body {
   transition: background-color 160ms ease, color 160ms ease;
 }
 
+#root button {
+  border-radius: 8px !important;
+}
+
 .overall-body {
   background-color: var(--bg-main);
   color: var(--text-main);

@@ -543,13 +543,12 @@ body {
     margin: 0 0 3px;
     font-size: 15px;
     white-space: nowrap;
-    display: none;
 
   }
 
   .home-container .stats-card span {
     flex: 0 1 auto;
-    font-size: 7px;
+    font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.1px;
     line-height: 1.15;

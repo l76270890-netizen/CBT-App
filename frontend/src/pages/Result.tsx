@@ -13,6 +13,7 @@ export default function Result({ setActivePage }: Props) {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [offlineQueued, setOfflineQueued] = useState(false)
+  const [activeSubject, setActiveSubject] = useState('')
   const savingKey = useRef<string | null>(null)
   const { user } = useAuth()
 
@@ -89,6 +90,14 @@ export default function Result({ setActivePage }: Props) {
       subjectResults.set(subject, stats)
     })
   }
+  const subjectNames = Array.from(subjectResults.keys())
+  const selectedSubject = subjectResults.has(activeSubject)
+    ? activeSubject
+    : subjectNames[0] || ''
+  const selectedSubjectResult = subjectResults.get(selectedSubject)
+  const selectedSubjectPercentage = selectedSubjectResult && selectedSubjectResult.total > 0
+    ? Math.round((selectedSubjectResult.correct / selectedSubjectResult.total) * 100)
+    : 0
 
   return (
     <div className="result-page">
@@ -165,30 +174,41 @@ export default function Result({ setActivePage }: Props) {
         <section className="subject-results" aria-labelledby="subject-results-title">
           <h2 id="subject-results-title">Subject results</h2>
           {subjectResults.size ? (
-            <div className="subject-result-list">
-              {Array.from(subjectResults.entries()).map(([subject, stats]) => {
-                const subjectPercentage = stats.total ? Math.round((stats.correct / stats.total) * 100) : 0
-                return (
-                  <article className="subject-result-card" key={subject}>
-                    <div className="subject-result-heading">
-                      <h3>{subject}</h3>
-                      <strong>{stats.correct}/{stats.total}</strong>
-                    </div>
-                    <div
-                      className="subject-result-track"
-                      role="progressbar"
-                      aria-label={`${subject} accuracy`}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={subjectPercentage}
-                    >
-                      <span style={{ width: `${subjectPercentage}%` }} />
-                    </div>
-                    <p>{subjectPercentage}% correct</p>
-                  </article>
-                )
-              })}
-            </div>
+            <>
+              <div className="subject-result-tabs" role="tablist" aria-label="Select a subject result">
+                {subjectNames.map(subject => (
+                  <button
+                    type="button"
+                    key={subject}
+                    role="tab"
+                    aria-selected={selectedSubject === subject}
+                    className={`subject-result-tab${selectedSubject === subject ? ' active' : ''}`}
+                    onClick={() => setActiveSubject(subject)}
+                  >
+                    {subject}
+                  </button>
+                ))}
+              </div>
+              {selectedSubjectResult && (
+                <article className="subject-result-card" role="tabpanel" aria-label={`${selectedSubject} result`}>
+                  <div className="subject-result-heading">
+                    <h3>{selectedSubject}</h3>
+                    <strong>{selectedSubjectResult.correct}/{selectedSubjectResult.total}</strong>
+                  </div>
+                  <div
+                    className="subject-result-track"
+                    role="progressbar"
+                    aria-label={`${selectedSubject} accuracy`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={selectedSubjectPercentage}
+                  >
+                    <span style={{ width: `${selectedSubjectPercentage}%` }} />
+                  </div>
+                  <p>{selectedSubjectPercentage}% correct</p>
+                </article>
+              )}
+            </>
           ) : (
             <p className="subject-results-empty">Subject breakdown is not available for this attempt.</p>
           )}

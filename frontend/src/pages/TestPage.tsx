@@ -22,6 +22,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const [answers, setAnswers] = useState<(number | null)[]>([])
   const [timeLeft, setTimeLeft] = useState(testConfig.duration * 60 || 3600)
   const [showGrid, setShowGrid] = useState(false)
+  const [gridTopic, setGridTopic] = useState('All')
   const [showCalc, setShowCalc] = useState(false)
   const [calcInput, setCalcInput] = useState('0')
   const [loading, setLoading] = useState(true)
@@ -363,6 +364,11 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const q = questions[current]
   const answeredCount = answers.filter(a=>a!==null).length
   const testSubjects = Array.from(new Set([...subjectsList, ...questions.map(question => question.subject)].filter(Boolean)))
+  const questionTopics = Array.from(new Set(questions.map(question => String(question.topic || '').trim() || 'Other')))
+    .filter(topic => topic !== 'All')
+  const visibleGridQuestions = questions
+    .map((question, index) => ({ question, index }))
+    .filter(({ question }) => gridTopic === 'All' || (String(question.topic || '').trim() || 'Other') === gridTopic)
   const currentSubjectQuestions = questions.filter(question => question.subject === q.subject)
   const currentSubjectQuestionNumber = currentSubjectQuestions.findIndex(question => question === q) + 1
   const subjectQuestionCounts = new Map(testSubjects.map(subject => [
@@ -471,7 +477,57 @@ export default function Test({ setActivePage, testConfig }: Props) {
         </div>
         <button type="button" className="mobile-submit-btn" onClick={handleSubmit}>▣ Submit exam</button>
       </div>
-      {showGrid && <div className="grid-overlay" onClick={()=>setShowGrid(false)}><div className="grid-modal" onClick={e=>e.stopPropagation()}><h3>Questions - {subjectsList.join(', ')} {filterTopic? `(${filterTopic})` : ''}</h3><div className="question-grid">{questions.map((_,i)=><button key={i} className={`grid-item ${answers[i]!==null?'answered':''} ${current===i?'active':''}`} onClick={()=>{setCurrent(i); setShowGrid(false)}}>{i+1}<small style={{display:'block', fontSize:9}}>{questions[i].subject.slice(0,3)}</small></button>)}</div><button className="submit-btn full" onClick={handleSubmit}>Submit Test - {questions.length} Qs</button></div></div>}
+      {showGrid && (
+        <div className="grid-overlay" onClick={() => setShowGrid(false)}>
+          <section
+            className="grid-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Question navigation"
+            onClick={event => event.stopPropagation()}
+          >
+            <header className="grid-modal-header">
+              <h2>Select a question to navigate</h2>
+              <p>{answeredCount} of {questions.length} answered</p>
+            </header>
+            <div className="question-topic-tabs" role="tablist" aria-label="Filter questions by topic">
+              {['All', ...questionTopics].map(topic => (
+                <button
+                  type="button"
+                  key={topic}
+                  role="tab"
+                  aria-selected={gridTopic === topic}
+                  className={`question-topic-tab${gridTopic === topic ? ' active' : ''}`}
+                  onClick={() => setGridTopic(topic)}
+                >
+                  {topic}
+                </button>
+              ))}
+            </div>
+            <div className="question-grid">
+              {visibleGridQuestions.map(({ question, index }) => (
+                <button
+                  type="button"
+                  key={question.id || index}
+                  className={`question-nav-card ${answers[index] !== null ? 'answered' : ''} ${current === index ? 'active' : ''}`}
+                  aria-current={current === index ? 'true' : undefined}
+                  aria-label={`Question ${index + 1}${answers[index] !== null ? ', answered' : ', unanswered'}: ${question.question}`}
+                  onClick={() => {
+                    setCurrent(index)
+                    setShowGrid(false)
+                  }}
+                >
+                  <span className="question-nav-number">{index + 1}</span>
+                  <span className="question-nav-text">{question.question}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="grid-submit-btn" onClick={handleSubmit}>
+              Submit Test - {questions.length} Qs
+            </button>
+          </section>
+        </div>
+      )}
       {showCalc && <div className="calc-overlay" onClick={()=>setShowCalc(false)}><div className="calc-modal" onClick={e=>e.stopPropagation()}><div className="calc-header"><h3>Calc</h3><button onClick={()=>setShowCalc(false)}>✕</button></div><div className="calc-display">{calcInput}</div><div className="calc-keys">{['C','⌫','/','*','7','8','9','-','4','5','6','+','1','2','3','=','0','.'].map(k=><button key={k} className={`calc-key ${k==='='?'equals':''}`} onClick={()=>{if(k==='C') setCalcInput('0'); else if(k==='⌫') setCalcInput(p=>p.length>1?p.slice(0,-1):'0'); else if(k==='='){try{setCalcInput(Function(`"use strict";return (${calcInput})`)().toString())}catch{setCalcInput('Error')}} else setCalcInput(p=>p==='0'?k:p+k)}}>{k}</button>)}</div></div></div>}
     </div>
   )
