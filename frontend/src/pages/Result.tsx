@@ -91,10 +91,11 @@ export default function Result({ setActivePage, setTestConfig }: Props) {
     })
   }
   useEffect(() => {
-  if (subjectNames.length && !subjectNames.includes(activeSubject)) {
-    setActiveSubject(subjectNames[0])
-  }
-}, [subjectNames, activeSubject])
+    if (!result) return
+    const names = Array.from(new Set((result.questions || []).map((q: any) => String(q?.subject || result.subject || 'Other').trim() || 'Other')))
+    if (names.length && !names.includes(activeSubject)) setActiveSubject(names[0] as string)
+  }, [result, activeSubject])
+  const subjectNames = Array.from(subjectResults.keys())
   const selectedSubject = subjectResults.has(activeSubject)
     ? activeSubject
     : subjectNames[0] || ''
