@@ -41,7 +41,10 @@ export type OfflineDraft = {
   key: string;
   answers: Record<string, number | null>;
   current: number;
+  questionIds?: (string | number)[];
+  currentQuestionId?: string | number;
   timeLeft: number;
+  startedAt?: number;
   updatedAt: number;
 };
 

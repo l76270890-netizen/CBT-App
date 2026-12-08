@@ -21,7 +21,6 @@ export default function Login({ setActivePage }: { setActivePage: (p: string) =>
       const result = await login(email, password)
       if (result.success) {
         setActivePage('home')
-        window.location.reload()
       } else {
         setError(result.message || 'Login failed')
       }
@@ -37,7 +36,6 @@ export default function Login({ setActivePage }: { setActivePage: (p: string) =>
     setError('')
     enterDevMode()
     setActivePage('home')
-    window.location.reload()
   }
 
   return (

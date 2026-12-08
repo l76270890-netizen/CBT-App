@@ -29,6 +29,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
   const [catalog, setCatalog] = useState<{ topicsBySubject: Record<string,string[]>; availability: any }>({ topicsBySubject: {}, availability: {} })
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [catalogError, setCatalogError] = useState('')
+  const [catalogRetry, setCatalogRetry] = useState(0)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [offlineCounts, setOfflineCounts] = useState<Record<string, number>>({})
   const [offlineAvailability, setOfflineAvailability] = useState<Record<string, Record<string, Record<string, number>>>>({})
@@ -106,7 +107,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
       }
     })()
     return () => { cancelled = true }
-  }, [examType, studySection])
+  }, [examType, studySection, catalogRetry])
 
   const subjects: SubjectMeta[] = [
     { id: 'english', name: 'English Language', icon: BookOpen, color: '#3B82F6', dept: 'ALL' },
@@ -717,7 +718,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
               {downloadingSubject === subject.name ? 'Downloading...' : offlineCount ? 'Update offline copy' : 'Download for offline'}
             </button>
           </div>
-          {catalogError && <p className="admin-error" role="alert" style={{marginBottom:12}}>{catalogError} <button type="button" className="study-inline-retry" onClick={() => window.location.reload()}>Retry</button></p>}
+          {catalogError && <p className="admin-error" role="alert" style={{marginBottom:12}}>{catalogError} <button type="button" className="study-inline-retry" onClick={() => setCatalogRetry(retry => retry + 1)}>Retry</button></p>}
           {catalogLoading ? <div className="study-loading">Loading study options...</div> : (
             <div className="study-mode-grid">
               <button type="button" className="study-mode-card" onClick={() => setStep('topics')} disabled={topicItems.length === 0}>

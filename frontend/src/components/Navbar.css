@@ -654,7 +654,7 @@ body {
 .bell-btn {
   position: relative;
   background: none;
-  border: 1px solid none;
+  border: none;
   width: 40px;
   height: 40px;
   border-radius: 50%;

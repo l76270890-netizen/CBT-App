@@ -32,6 +32,12 @@ import { SubscriptionProvider, useSubscription } from './context/SubscriptionCon
 import { ThemeProvider } from './theme'
 import './App.css'
 
+const APP_PAGES = new Set([
+  'landing', 'login', 'register', 'payment', 'paymentReceived', 'activation', 'renew',
+  'subscriptionExpired', 'home', 'exams', 'subjects', 'testConfig', 'test', 'result',
+  'review', 'classroom', 'account', 'practiceHistory', 'generalKnowledge', 'admin',
+])
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -46,17 +52,26 @@ export default function App() {
 
 function AppShell() {
   const isAdminApp = import.meta.env.VITE_APP_MODE === 'admin'
-  const [page, setPage] = useState(() => {
-    if (isAdminApp) return 'admin'
-    return window.location.pathname.replace(/\/+$/, '') === '/payment-received' ? 'paymentReceived' : 'landing'
+  const [initialAppState] = useState(() => {
+    if (isAdminApp) return { page: 'admin', selectedExam: null, testConfig: null }
+    try {
+      const saved = JSON.parse(localStorage.getItem('examcore:app-state') || 'null')
+      if (saved && APP_PAGES.has(saved.page)) return saved
+    } catch {}
+    return {
+      page: window.location.pathname.replace(/\/+$/, '') === '/payment-received' ? 'paymentReceived' : 'landing',
+      selectedExam: null,
+      testConfig: null,
+    }
   })
+  const [page, setPage] = useState<string>(initialAppState.page)
   const [checkingAuth, setCheckingAuth] = useState(true)
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [homeSearchQuery, setHomeSearchQuery] = useState('')
   const [checkoutDetails, setCheckoutDetails] = useState<CheckoutDetails | null>(null)
-  const [selectedExam, setSelectedExam] = useState<any>(null)
-  const [testConfig, setTestConfig] = useState<TestConfigType>({
+  const [selectedExam, setSelectedExam] = useState<any>(initialAppState.selectedExam)
+  const [testConfig, setTestConfig] = useState<TestConfigType>(initialAppState.testConfig || {
     examType: 'JAMB',
     examId: '',
     examTitle: '',
@@ -69,6 +84,26 @@ function AppShell() {
     showAnswers: false,
     topic: 'All Topics'
   })
+
+  useEffect(() => {
+    if (window.history.state?.examcorePage !== page) {
+      window.history.replaceState({ ...window.history.state, examcorePage: page }, '')
+    }
+    const handlePopState = (event: PopStateEvent) => {
+      const previousPage = event.state?.examcorePage
+      if (typeof previousPage === 'string') setPage(previousPage)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [page])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('examcore:app-state', JSON.stringify({ page, selectedExam, testConfig }))
+    } catch (error) {
+      console.warn('Could not save app navigation state', error)
+    }
+  }, [page, selectedExam, testConfig])
 
   // CHECK LOGIN FROM localStorage
   useEffect(() => {
@@ -109,11 +144,13 @@ function AppShell() {
   }, [page, clearBlocked, isAdminApp])
 
   const navigateTo = (p: string) => {
+    const destination = p === 'study' ? 'classroom' : p
     if (isAdminApp && (p === 'home' || p === 'landing')) {
       setPage('admin')
       return
     }
-    setPage(p)
+    if (destination !== page) window.history.pushState({ examcorePage: destination }, '')
+    setPage(destination)
   }
 
   const hideNavbarPages = ['landing', 'login', 'register', 'payment', 'paymentReceived', 'activation', 'renew', 'subscriptionExpired', 'subjects', 'testConfig', 'test', 'result', 'review', 'admin', 'generalKnowledge']
@@ -123,6 +160,7 @@ function AppShell() {
   // every signed-in page is replaced by the blocked screen.
   // While the subscription system is hidden (SUBSCRIPTIONS_ENABLED = false) no
   // student is ever blocked, regardless of subscription state.
+  const isPublicPage = ['landing', 'login', 'register', 'payment', 'paymentReceived', 'activation'].includes(page)
   const showBlocked = SUBSCRIPTIONS_ENABLED && !isAdminApp && blocked && !isPublicPage && page !== 'renew' && page !== 'subscriptionExpired'
   const effectivePage = showBlocked ? 'subscriptionExpired' : page
   const showNavbar = !isAdminApp && !hideNavbarPages.includes(effectivePage)

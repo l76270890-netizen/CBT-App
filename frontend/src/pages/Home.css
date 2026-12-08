@@ -548,7 +548,7 @@ body {
 
   .home-container .stats-card span {
     flex: 0 1 auto;
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.1px;
     line-height: 1.15;

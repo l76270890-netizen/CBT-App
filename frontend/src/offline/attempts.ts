@@ -114,10 +114,19 @@ export async function saveExamResult(_result: LocalResult): Promise<void> {
   // downloaded question bank.
 }
 
-export async function saveDraft(key: string, answers: (number | null)[], questions: AttemptQuestion[], current: number, timeLeft: number): Promise<void> {
+export async function saveDraft(key: string, answers: (number | null)[], questions: AttemptQuestion[], current: number, timeLeft: number, startedAt?: number): Promise<void> {
   const answerMap: Record<string, number | null> = {};
   questions.forEach((question, index) => { answerMap[String(question.id)] = answers[index] ?? null; });
-  await offlineDb.drafts.put(toCloneable({ key, answers: answerMap, current, timeLeft, updatedAt: Date.now() }));
+  await offlineDb.drafts.put(toCloneable({
+    key,
+    answers: answerMap,
+    current,
+    questionIds: questions.map(question => question.id),
+    currentQuestionId: questions[current]?.id,
+    timeLeft,
+    startedAt,
+    updatedAt: Date.now(),
+  }));
 }
 
 export async function loadDraft(key: string) {

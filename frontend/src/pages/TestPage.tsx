@@ -16,7 +16,7 @@ type Props = { setActivePage: (page: string) => void; testConfig: TestConfigType
 type Question = { id: string; subject: string; question: string; imageUrl?: string; options: string[]; answer: number; explanation?: string; topic?: string }
 
 export default function Test({ setActivePage, testConfig }: Props) {
-  const [startTime] = useState(() => Date.now())
+  const [startTime, setStartTime] = useState(() => Date.now())
   const [questions, setQuestions] = useState<Question[]>([])
   const [current, setCurrent] = useState(0)
   const [answers, setAnswers] = useState<(number | null)[]>([])
@@ -28,9 +28,31 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const [loading, setLoading] = useState(true)
   const [explanationVisible, setExplanationVisible] = useState<boolean[]>([])
   const [countWarning, setCountWarning] = useState<string | null>(null)
+  const [draftError, setDraftError] = useState('')
+  const [submissionError, setSubmissionError] = useState('')
   const submitting = useRef(false)
   const deadlineRef = useRef<number | null>(null)
+  const timeLeftRef = useRef(timeLeft)
   const submitRef = useRef<() => void>(() => {})
+  const draftSnapshotRef = useRef({ answers, current, questions, timeLeft, draftKey, loading, startTime })
+  const persistDraftRef = useRef<() => Promise<void>>(async () => {})
+
+  draftSnapshotRef.current = { answers, current, questions, timeLeft, draftKey, loading, startTime }
+  timeLeftRef.current = timeLeft
+  persistDraftRef.current = async () => {
+    const snapshot = draftSnapshotRef.current
+    if (snapshot.loading || snapshot.questions.length === 0 || submitting.current) return
+    const remaining = deadlineRef.current
+      ? Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000))
+      : snapshot.timeLeft
+    try {
+      await saveDraft(snapshot.draftKey, snapshot.answers, snapshot.questions, snapshot.current, remaining, snapshot.startTime)
+      setDraftError('')
+    } catch (error) {
+      console.warn('Could not save exam progress', error)
+      setDraftError('Your progress could not be saved on this device. Check available storage before continuing.')
+    }
+  }
 
   const getSubjectName = (s: any) => typeof s === 'string'? s : s?.subject || s?.name || 'General'
   const subjectsList: string[] = (testConfig.subjects || []).map(getSubjectName).filter(Boolean)
@@ -229,13 +251,30 @@ export default function Test({ setActivePage, testConfig }: Props) {
         setCountWarning(null)
       }
       const draft = await loadDraft(draftKey).catch(() => null)
-      setQuestions(finalQuestions)
-      setAnswers(draft ? finalQuestions.map((question) => draft.answers[String(question.id)] ?? null) : Array(finalQuestions.length).fill(null))
+      const orderedQuestions = draft?.questionIds?.length
+        ? (() => {
+            const questionsById = new Map(finalQuestions.map(question => [String(question.id), question]))
+            const restored = draft.questionIds
+              .map(id => questionsById.get(String(id)))
+              .filter((question): question is Question => Boolean(question))
+            const restoredIds = new Set(restored.map(question => String(question.id)))
+            return [...restored, ...finalQuestions.filter(question => !restoredIds.has(String(question.id)))]
+          })()
+        : finalQuestions
+      setQuestions(orderedQuestions)
+      setAnswers(draft ? orderedQuestions.map((question) => draft.answers[String(question.id)] ?? null) : Array(orderedQuestions.length).fill(null))
       if (draft) {
-        setCurrent(Math.min(Math.max(0, draft.current || 0), Math.max(0, finalQuestions.length - 1)))
-        if (draft.timeLeft > 0) setTimeLeft(draft.timeLeft)
+        const restoredCurrent = draft.currentQuestionId === undefined
+          ? draft.current || 0
+          : orderedQuestions.findIndex(question => String(question.id) === String(draft.currentQuestionId))
+        setCurrent(Math.min(Math.max(0, restoredCurrent < 0 ? draft.current || 0 : restoredCurrent), Math.max(0, orderedQuestions.length - 1)))
+        if (draft.timeLeft > 0) {
+          const elapsed = Math.floor((Date.now() - (draft.updatedAt || Date.now())) / 1000)
+          setTimeLeft(Math.max(0, draft.timeLeft - elapsed))
+        }
+        if (draft.startedAt) setStartTime(draft.startedAt)
       }
-      setExplanationVisible(Array(finalQuestions.length).fill(false))
+      setExplanationVisible(Array(orderedQuestions.length).fill(false))
       setLoading(false)
     };
 
@@ -249,11 +288,33 @@ export default function Test({ setActivePage, testConfig }: Props) {
     };
   }, [draftKey, examId, singleSubject, subjectsKey, String(testConfig.year || '')])
 
+  useEffect(() => {
+    if (loading || !questions.length) return
+    void persistDraftRef.current()
+  }, [answers, current, draftKey, loading, questions])
+
+  useEffect(() => {
+    if (loading || !questions.length) return
+    const saveProgress = () => { void persistDraftRef.current() }
+    const interval = window.setInterval(saveProgress, 5000)
+    const saveOnHide = () => {
+      if (document.visibilityState === 'hidden') saveProgress()
+    }
+    document.addEventListener('visibilitychange', saveOnHide)
+    window.addEventListener('pagehide', saveProgress)
+    return () => {
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', saveOnHide)
+      window.removeEventListener('pagehide', saveProgress)
+    }
+  }, [loading, questions.length])
+
   const calculateDuration = useCallback(() => { const d = Date.now() - startTime; return `${Math.floor(d/60000)}m ${Math.floor((d%60000)/1000)}s` }, [startTime])
 
   const handleSubmit = useCallback(async () => {
     if (!questions.length || submitting.current) return
     submitting.current = true
+    setSubmissionError('')
     const score = answers.reduce<number>((a, ans, i) => ans === questions[i]?.answer? a + 1 : a, 0)
     const result = {
       id: Date.now(),
@@ -276,7 +337,14 @@ export default function Test({ setActivePage, testConfig }: Props) {
       fromStudy: !!testConfig.fromStudy
     }
     result.clientAttemptId = `cbt-${result.id}`
-    try { await saveOfflineAttempt(result) } catch (error) { console.warn('Could not save offline attempt', error) }
+    try {
+      await saveOfflineAttempt(result)
+    } catch (error) {
+      console.error('Could not save exam result locally', error)
+      setSubmissionError('Your result could not be saved on this device. Your examination is still open; please try submitting again.')
+      submitting.current = false
+      return
+    }
     if (testConfig.fromStudy) {
       try {
         await queueStudyActivity({
@@ -329,7 +397,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
     if (navigator.onLine) await syncPendingAttempts()
     setActivePage('result')
 
-  }, [answers, current, timeLeft, questions, loading, draftKey, draftKey, examId, filterTopic, singleSubject, subjectsList, titleVal, testConfig.mode, testConfig.fromStudy, timeLeft, draftKey])
+  }, [answers, questions, draftKey, examId, examType, filterTopic, singleSubject, subjectsList, titleVal, testConfig.mode, testConfig.fromStudy, testConfig.year, calculateDuration, setActivePage])
 
   submitRef.current = () => { void handleSubmit() }
 
@@ -339,9 +407,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
   useEffect(() => {
     if (loading || questions.length === 0) return
     if (!deadlineRef.current) {
-      // Keep the local start time so the countdown keeps running offline and survives
-      // page refreshes and switching between subjects.
-      deadlineRef.current = Date.now() + timeLeft * 1000
+      deadlineRef.current = Date.now() + timeLeftRef.current * 1000
     }
     const tick = () => {
       const remaining = Math.max(0, Math.round((deadlineRef.current - Date.now()) / 1000))
@@ -351,9 +417,9 @@ export default function Test({ setActivePage, testConfig }: Props) {
         if (!submitting.current) submitRef.current()
       }
     }
-    const id = window.setInterval(tick, 250)
+    const id = window.setInterval(tick, 1000)
     return () => window.clearInterval(id)
-  }, [])
+  }, [loading, questions.length])
 
   const formatTime = (s:number) => `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`
 
@@ -426,6 +492,9 @@ export default function Test({ setActivePage, testConfig }: Props) {
           })}
         </div>
       </div>
+      {(draftError || submissionError) && (
+        <div className="count-warning-banner" role="alert">{submissionError || draftError}</div>
+      )}
       {countWarning && <div className="count-warning-banner"><AlertTriangle size={14}/>{countWarning}</div>}
       <div className="account">
         <div>

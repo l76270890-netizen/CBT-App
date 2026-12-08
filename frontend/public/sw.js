@@ -1,85 +1,87 @@
-const CACHE = 'examcore-app-v6-offline';
-const IMAGE_CACHE = 'examcore-images-v2';
+const CACHE = 'examcore-app-v8-offline';
+const IMAGE_CACHE = 'examcore-images-v3';
+const APP_CACHE_PREFIX = 'examcore-app-';
+const IMAGE_CACHE_PREFIX = 'examcore-images-';
 const CORE = ['/', '/index.html', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll(CORE).catch(() => {});
-    try {
-      const response = await fetch('/index.html', { cache: 'reload' });
-      if (response.ok) {
-        await cache.put('/index.html', response.clone());
-        const html = await response.text();
-        const assets = Array.from(html.matchAll(/(?:src|href)="([^"]+)"/g))
-          .map((match) => match[1])
-          .filter((url) => url.startsWith('/') && !url.startsWith('/api'));
-        await Promise.all(assets.map((url) => cache.add(url).catch(() => {})));
-      }
-    } catch {}
+    await cache.addAll(CORE);
+    const response = await fetch('/index.html');
+    if (!response.ok) throw new Error(`Could not cache app shell (${response.status})`);
+    await cache.put('/index.html', response.clone());
+    const html = await response.text();
+    const assets = Array.from(html.matchAll(/(?:src|href)="([^"]+)"/g))
+      .map((match) => match[1])
+      .filter((url) => url.startsWith('/') && !url.startsWith('/api'));
+    await Promise.all(assets.map((url) => cache.add(url).catch(() => undefined)));
   })());
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE && key !== IMAGE_CACHE).map((key) => caches.delete(key)))
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter((key) => key.startsWith(APP_CACHE_PREFIX) && key !== CACHE
+        || key.startsWith(IMAGE_CACHE_PREFIX) && key !== IMAGE_CACHE)
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
+  const request = event.request;
+  if (request.method !== 'GET') return;
 
-  if (url.pathname.startsWith('/api')) return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api') || url.pathname.startsWith('/uploads')) return;
 
-  if (req.destination === 'image' || /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(url.pathname)) {
-    event.respondWith(
-      caches.open(IMAGE_CACHE).then(async (cache) => {
-        const cached = await cache.match(req);
-        if (cached) return cached;
-        try {
-          const response = await fetch(req);
-          if (response && (response.ok || response.type === 'opaque')) cache.put(req, response.clone()).catch(() => {});
-          return response;
-        } catch {
-          return cached || Response.error();
-        }
-      })
-    );
+  if (request.destination === 'image' || /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(IMAGE_CACHE);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response.ok || response.type === 'opaque') void cache.put(request, response.clone());
+        return response;
+      } catch {
+        return cached || Response.error();
+      }
+    })());
     return;
   }
 
-  if (url.pathname.startsWith('/uploads')) return;
-
-  if (url.origin !== location.origin) return;
-
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/index.html', copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match(req).then((m) => m || caches.match('/index.html')))
-    );
+  if (request.mode === 'navigate') {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          const cache = await caches.open(CACHE);
+          void cache.put('/index.html', response.clone());
+        }
+        return response;
+      } catch {
+        const cache = await caches.open(CACHE);
+        return await cache.match('/index.html') || Response.error();
+      }
+    })());
     return;
   }
 
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req))
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(request);
+      if (response.ok) void cache.put(request, response.clone());
+      return response;
+    } catch {
+      return await cache.match(request) || Response.error();
+    }
+  })());
 });
