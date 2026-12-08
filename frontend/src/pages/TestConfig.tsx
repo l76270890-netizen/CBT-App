@@ -293,7 +293,21 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
             <section className="mobile-config-section mobile-year-section">
               <label htmlFor="mobile-question-year">Question Year</label>
               {isJambFlow ? (
-                <div className="mobile-year-locked">{lockedYearLabel || testConfig.year || 'Selected'}</div>
+                <div className="mobile-year-control">
+      <select
+         id="mobile-question-year"
+         className="mobile-year-select"
+         value={effectiveYear || ''}
+         onChange={event => handleYearChange(event.target.value)}
+         disabled={!yearOptions.length}
+      >
+         <option value="" disabled>Select a year</option>
+         {yearOptions.length
+            ? yearOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)
+            : <option value="">No available years</option>}
+      </select>
+      <span className="mobile-year-edit" aria-hidden="true"><Pencil size={18} /> Edit</span>
+   </div>
               ) : (
                 <div className="mobile-year-control">
 <select
