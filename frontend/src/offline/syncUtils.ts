@@ -12,6 +12,18 @@ export type SyncState = {
   syncedAt?: number;
 };
 
+/** Restore a saved countdown using only local timestamps, including an expired zero. */
+export function restoreRemainingSeconds(
+  savedSeconds: unknown,
+  updatedAt: unknown,
+  now = Date.now(),
+): number | null {
+  if (typeof savedSeconds !== "number" || !Number.isFinite(savedSeconds) || savedSeconds < 0) return null;
+  const savedAt = typeof updatedAt === "number" && Number.isFinite(updatedAt) ? updatedAt : now;
+  const elapsed = Math.max(0, Math.floor((now - savedAt) / 1000));
+  return Math.max(0, Math.floor(savedSeconds) - elapsed);
+}
+
 /** Split an array into fixed-size batches for IndexedDB bulk writes. */
 export function chunk<T>(items: T[], size: number): T[][] {
   const safeSize = Math.max(1, Math.floor(size) || 1);

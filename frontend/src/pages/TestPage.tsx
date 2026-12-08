@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Calculator } from 'lucide-react'
 import type { TestConfigType } from '../types'
 import './TestPage.css'
 import { API_URL } from '../config'
@@ -11,6 +11,7 @@ import { saveOfflineAttempt, saveDraft, loadDraft, clearDraft, saveExamResult } 
 import { syncPendingAttempts } from '../offline/sync'
 import { queueStudyActivity } from '../offline/study'
 import { toAnswerIndex } from '../answerUtils'
+import { restoreRemainingSeconds } from '../offline/syncUtils'
 
 type Props = { setActivePage: (page: string) => void; testConfig: TestConfigType }
 type Question = { id: string; subject: string; question: string; imageUrl?: string; options: string[]; answer: number; explanation?: string; topic?: string }
@@ -285,10 +286,8 @@ export default function Test({ setActivePage, testConfig }: Props) {
           ? draft.current || 0
           : orderedQuestions.findIndex(question => String(question.id) === String(draft.currentQuestionId))
         setCurrent(Math.min(Math.max(0, restoredCurrent < 0 ? draft.current || 0 : restoredCurrent), Math.max(0, orderedQuestions.length - 1)))
-        if (draft.timeLeft > 0) {
-          const elapsed = Math.floor((Date.now() - (draft.updatedAt || Date.now())) / 1000)
-          setTimeLeft(Math.max(0, draft.timeLeft - elapsed))
-        }
+        const restoredTimeLeft = restoreRemainingSeconds(draft.timeLeft, draft.updatedAt)
+        if (restoredTimeLeft !== null) setTimeLeft(restoredTimeLeft)
         if (draft.startedAt) setStartTime(draft.startedAt)
       }
       setExplanationVisible(Array(orderedQuestions.length).fill(false))
@@ -437,6 +436,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
       }
     }
     const id = window.setInterval(tick, 1000)
+    tick()
     return () => window.clearInterval(id)
   }, [loading, questions.length])
 
@@ -488,7 +488,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
         <div className="test-header-main">
           <button className="exit-btn" aria-label="Exit test" onClick={()=>{if(confirm('Exit?')) setActivePage(testConfig.fromStudy ? 'classroom' : ((testConfig as any).subjectQuotas ? 'subjects' : 'testConfig'))}}>‹</button>
           <h1 className="test-title">{titleVal}</h1>
-          <div className="header-right"><button className="icon-btn" aria-label="Open calculator" onClick={()=>setShowCalc(!showCalc)}>🧮</button><div className={`test-timer ${timeLeft<300?'warning':''}`} aria-label={`Time remaining ${formatTime(timeLeft)}`}>⏱ {formatTime(timeLeft)}</div></div>
+          <div className="header-right"><button className="icon-btn" aria-label="Open calculator" onClick={()=>setShowCalc(!showCalc)}><Calculator size={18} /></button><div className={`test-timer ${timeLeft<300?'warning':''}`} aria-label={`Time remaining ${formatTime(timeLeft)}`}>⏱ {formatTime(timeLeft)}</div></div>
         </div>
         <div className="subject-tabs" role="group" aria-label="Exam subjects">
           {testSubjects.map(subject => {

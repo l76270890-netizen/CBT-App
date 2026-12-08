@@ -6,7 +6,22 @@ import {
   isQuotaError,
   toNumericId,
   isDownloadableExamId,
+  restoreRemainingSeconds,
 } from "../src/offline/syncUtils.ts";
+
+test("restoreRemainingSeconds subtracts offline elapsed time", () => {
+  assert.equal(restoreRemainingSeconds(60, 10_000, 25_000), 45);
+});
+
+test("restoreRemainingSeconds preserves zero and expires an elapsed countdown", () => {
+  assert.equal(restoreRemainingSeconds(0, 10_000, 10_000), 0);
+  assert.equal(restoreRemainingSeconds(3, 10_000, 14_000), 0);
+});
+
+test("restoreRemainingSeconds ignores invalid saved timer values", () => {
+  assert.equal(restoreRemainingSeconds(undefined, 10_000, 10_000), null);
+  assert.equal(restoreRemainingSeconds(-1, 10_000, 10_000), null);
+});
 
 test("chunk splits arrays into fixed-size batches", () => {
   assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
