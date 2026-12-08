@@ -439,11 +439,27 @@
     padding: 13px 15px;
   }
 }
-. s u b j e c t - t a b s   {  
-     d i s p l a y :   f l e x ;  
-     g a p :   1 2 p x ;  
-     - w e b k i t - o v e r f l o w - s c r o l l i n g :   t o u c h ;  
-     o v e r f l o w - x :   a u t o ;  
-     m a r g i n :   1 6 p x   0 ;  
- . s u b j e c t - t a b   {  
- 
+.subject-tabs {
+  display: flex;
+  gap: 12px;
+  -webkit-overflow-scrolling: touch;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+
+.subject-tab {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  background: #1e1e1e;
+  color: #fff;
+  border: 1px solid #333;
+  border-radius: 6px;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+
+.subject-tab.active {
+  background: var(--primary, #1E90FF);
+  color: #fff;
+  border-color: var(--primary, #1E90FF);
+}

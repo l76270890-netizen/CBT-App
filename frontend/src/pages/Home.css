@@ -321,7 +321,7 @@ body {
   gap: 12px;
 }
 
-/* Featured exam cards — mirrors the card style on the Exams page */
+/* Featured exam cards - mirrors the card style on the Exams page */
 .exam-card1 {
   display: flex;
   align-items: center;
