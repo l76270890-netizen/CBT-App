@@ -368,7 +368,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
     .filter(topic => topic !== 'All')
   const visibleGridQuestions = questions
     .map((question, index) => ({ question, index }))
-    .filter(({ question }) => gridTopic === 'All' || (String(question.topic || '').trim() || 'Other') === gridTopic)
+    .filter(({ question }) => question.subject === q.subject && (gridTopic === 'All' || (String(question.topic || '').trim() || 'Other') === gridTopic))
   const currentSubjectQuestions = questions.filter(question => question.subject === q.subject)
   const currentSubjectQuestionNumber = currentSubjectQuestions.findIndex(question => question === q) + 1
   const subjectQuestionCounts = new Map(testSubjects.map(subject => [
@@ -488,7 +488,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
           >
             <header className="grid-modal-header">
               <h2>Select a question to navigate</h2>
-              <p>{answeredCount} of {questions.length} answered</p>
+              <p>{visibleGridQuestions.filter(({ question }) => answers[questions.indexOf(question)] !== null).length} of {visibleGridQuestions.length} answered</p>
             </header>
             <div className="question-topic-tabs" role="tablist" aria-label="Filter questions by topic">
               {['All', ...questionTopics].map(topic => (
@@ -517,7 +517,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
                     setShowGrid(false)
                   }}
                 >
-                  <span className="question-nav-number">{index + 1}</span>
+                  <span className="question-nav-number">{visibleGridQuestions.findIndex(({ index: i }) => i === index) + 1}</span>
                   <span className="question-nav-text">{question.question}</span>
                 </button>
               ))}
