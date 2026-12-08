@@ -168,6 +168,8 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
     { id: 'account', label: 'Account', icon: User, mobileLabel: 'Account' },
   ]
   const sidebarItems = [
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'classroom', label: 'Study', icon: BookOpen },
     { id: 'practiceHistory', label: 'Result Analysis', icon: ChartNoAxesColumnIncreasing },
     { id: 'account', label: 'Account', icon: User },
   ]

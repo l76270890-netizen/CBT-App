@@ -314,7 +314,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
    id="mobile-question-year"
    className="mobile-year-select"
    value={effectiveYear || ''}
-   onChange={event => handleYearChange(event.targetValue)}
+    onChange={event => handleYearChange(event.target.value)}
    disabled={!yearOptions.length}
 >
    <option value="" disabled>Select a year</option>

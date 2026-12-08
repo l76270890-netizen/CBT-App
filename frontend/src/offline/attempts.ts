@@ -121,6 +121,7 @@ export async function saveDraft(key: string, answers: (number | null)[], questio
     key,
     answers: answerMap,
     current,
+    questionSnapshot: questions.map(question => toCachedQuestion(question, key)),
     questionIds: questions.map(question => question.id),
     currentQuestionId: questions[current]?.id,
     timeLeft,

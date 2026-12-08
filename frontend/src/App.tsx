@@ -114,17 +114,17 @@ function AppShell() {
     const saved = localStorage.getItem('cbt_user')
     if (saved) {
       // if user exists and on landing/login/register, go home
-      if (['landing', 'login', 'register'].includes(page)) {
+      if (['landing', 'login', 'register'].includes(initialAppState.page)) {
         setPage('home')
       }
     } else {
       // no user - if on protected page, force to landing
-      if (!['landing', 'login', 'register', 'activation', 'paymentReceived'].includes(page)) {
+      if (!['landing', 'login', 'register', 'activation', 'paymentReceived'].includes(initialAppState.page)) {
         setPage('landing')
       }
     }
     setCheckingAuth(false)
-  }, [isAdminApp])
+  }, [isAdminApp, initialAppState])
 
   useEffect(() => {
     const update = () => setOnline(navigator.onLine)

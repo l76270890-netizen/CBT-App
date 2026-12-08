@@ -34,25 +34,6 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const deadlineRef = useRef<number | null>(null)
   const timeLeftRef = useRef(timeLeft)
   const submitRef = useRef<() => void>(() => {})
-  const draftSnapshotRef = useRef({ answers, current, questions, timeLeft, draftKey, loading, startTime })
-  const persistDraftRef = useRef<() => Promise<void>>(async () => {})
-
-  draftSnapshotRef.current = { answers, current, questions, timeLeft, draftKey, loading, startTime }
-  timeLeftRef.current = timeLeft
-  persistDraftRef.current = async () => {
-    const snapshot = draftSnapshotRef.current
-    if (snapshot.loading || snapshot.questions.length === 0 || submitting.current) return
-    const remaining = deadlineRef.current
-      ? Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000))
-      : snapshot.timeLeft
-    try {
-      await saveDraft(snapshot.draftKey, snapshot.answers, snapshot.questions, snapshot.current, remaining, snapshot.startTime)
-      setDraftError('')
-    } catch (error) {
-      console.warn('Could not save exam progress', error)
-      setDraftError('Your progress could not be saved on this device. Check available storage before continuing.')
-    }
-  }
 
   const getSubjectName = (s: any) => typeof s === 'string'? s : s?.subject || s?.name || 'General'
   const subjectsList: string[] = (testConfig.subjects || []).map(getSubjectName).filter(Boolean)
@@ -63,6 +44,28 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const examId = (testConfig as any).examId || (testConfig as any).customExamId || (testConfig as any).id || null
   const subjectsKey = subjectsList.join('|')
   const draftKey = `cbt-draft:${examId || 'custom'}:${subjectsKey}:${testConfig.year || ''}`
+  const draftSnapshotRef = useRef({ answers, current, questions, timeLeft, draftKey, loading, startTime })
+  const persistDraftRef = useRef<() => Promise<void>>(async () => {})
+
+  useEffect(() => {
+    draftSnapshotRef.current = { answers, current, questions, timeLeft, draftKey, loading, startTime }
+    timeLeftRef.current = timeLeft
+    persistDraftRef.current = async () => {
+      const snapshot = draftSnapshotRef.current
+      if (snapshot.loading || snapshot.questions.length === 0 || submitting.current) return
+      const deadline = deadlineRef.current
+      const remaining = deadline
+        ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+        : snapshot.timeLeft
+      try {
+        await saveDraft(snapshot.draftKey, snapshot.answers, snapshot.questions, snapshot.current, remaining, snapshot.startTime)
+        setDraftError('')
+      } catch (error) {
+        console.warn('Could not save exam progress', error)
+        setDraftError('Your progress could not be saved on this device. Check available storage before continuing.')
+      }
+    }
+  }, [answers, current, questions, timeLeft, draftKey, loading, startTime])
 
   useEffect(() => {
     const fetchQuestions = async () => {
@@ -251,16 +254,30 @@ export default function Test({ setActivePage, testConfig }: Props) {
         setCountWarning(null)
       }
       const draft = await loadDraft(draftKey).catch(() => null)
+      const questionsById = new Map<string, Question>()
+      for (const question of draft?.questionSnapshot || []) {
+        questionsById.set(String(question.id), {
+          id: String(question.id),
+          subject: question.subject,
+          question: question.question,
+          imageUrl: question.imageUrl,
+          options: question.options,
+          answer: toAnswerIndex(question.answer),
+          explanation: question.explanation || '',
+          topic: question.topic || '',
+        })
+      }
+      for (const question of finalQuestions) questionsById.set(String(question.id), question)
+      const availableQuestions = Array.from(questionsById.values())
       const orderedQuestions = draft?.questionIds?.length
         ? (() => {
-            const questionsById = new Map(finalQuestions.map(question => [String(question.id), question]))
             const restored = draft.questionIds
               .map(id => questionsById.get(String(id)))
               .filter((question): question is Question => Boolean(question))
             const restoredIds = new Set(restored.map(question => String(question.id)))
-            return [...restored, ...finalQuestions.filter(question => !restoredIds.has(String(question.id)))]
+            return [...restored, ...availableQuestions.filter(question => !restoredIds.has(String(question.id)))]
           })()
-        : finalQuestions
+        : availableQuestions
       setQuestions(orderedQuestions)
       setAnswers(draft ? orderedQuestions.map((question) => draft.answers[String(question.id)] ?? null) : Array(orderedQuestions.length).fill(null))
       if (draft) {
@@ -406,11 +423,13 @@ export default function Test({ setActivePage, testConfig }: Props) {
   // once it reaches zero.
   useEffect(() => {
     if (loading || questions.length === 0) return
-    if (!deadlineRef.current) {
-      deadlineRef.current = Date.now() + timeLeftRef.current * 1000
+    let deadline = deadlineRef.current
+    if (deadline === null) {
+      deadline = Date.now() + timeLeftRef.current * 1000
+      deadlineRef.current = deadline
     }
     const tick = () => {
-      const remaining = Math.max(0, Math.round((deadlineRef.current - Date.now()) / 1000))
+      const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000))
       setTimeLeft(remaining)
       if (remaining <= 0) {
         window.clearInterval(id)
