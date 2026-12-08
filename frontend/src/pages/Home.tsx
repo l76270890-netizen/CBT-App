@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { ArrowRight, BookOpen, Search, X, SlidersHorizontal, Flame, Trophy, Target, BarChart3, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Clock3, Zap } from 'lucide-react'
+import { ArrowRight, BookOpen, Search, X, SlidersHorizontal, Flame, Trophy, Target, 
+BarChart3, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Clock3, Zap, Funnel } from 'lucide-react'
 import { examTypes } from '../data/examTypes'
 import './Home.css'
 import { apiRequest, asArray } from '../api'
