@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from 'react'
 import { BookOpen, Calculator, Globe2, Library, Cross, HandCoins, NotebookText, Landmark, ArrowLeft, Search, Check, ChevronRight } from 'lucide-react'
 import './Subjects.css'
-import { apiRequest } from '../api'
+import { apiRequest, asArray } from '../api'
 import { loadCachedSubjectAvailability } from '../offline/questions'
+import { offlineDb } from '../offline/db'
+import { useAuth } from '../context/AuthContext'
 
 type SubjectItem = { subject: string; questions: number; years: string; required?: boolean; questionsByYear?: Record<string, number> }
 type Props = {
@@ -15,6 +17,7 @@ type Props = {
 }
 
 export default function Subjects({ setActivePage, setTestConfig, selectedExam, selectedExamId, configuredSubjects = [], testConfig }: Props) {
+  const { user } = useAuth()
   const examTypeValue = String(selectedExam || testConfig?.examType || '').toUpperCase()
   const isJamb = examTypeValue === 'JAMB' || !!testConfig?.jambFlow
   const isCbt = examTypeValue === 'CBT' || examTypeValue === 'BECE'
@@ -26,6 +29,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
   const [loadError, setLoadError] = useState("")
   const [selectionError, setSelectionError] = useState("")
   const [validatingSubjects, setValidatingSubjects] = useState(false)
+  const [recentlyAttempted, setRecentlyAttempted] = useState<SubjectItem[]>([])
   const subjectCacheKey = `examcore:subjects:${examTypeValue}`
   const readCachedSubjects = (): string[] => {
     try {
@@ -128,6 +132,91 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
     const required = subjects.filter(s => s.required)
     if (required.length && selectedSubjects.length === 0) { setSelectedSubjects(isCbt ? required.slice(0, 1) : required) }
   }, [subjects, isJamb, isCbt])
+
+  useEffect(() => {
+    if (!subjects.length) {
+      setRecentlyAttempted([])
+      return
+    }
+
+    let cancelled = false
+    const canonicalSubjects = new Map(
+      subjects.map(subject => [subject.subject.trim().toLowerCase(), subject])
+    )
+    const attempts: { subject: string; date: number }[] = []
+
+    const addAttempt = (subjectNames: unknown[], dateValue: unknown) => {
+      const date = typeof dateValue === 'string' ? Date.parse(dateValue) : Number(dateValue)
+      const timestamp = Number.isFinite(date) ? date : 0
+      subjectNames.forEach(name => {
+        if (typeof name !== 'string') return
+        const trimName = name.trim()
+        if (!trimName) return
+        trimName.split(',').map(part => part.trim()).filter(Boolean).forEach(part => {
+          const canonical = canonicalSubjects.get(part.toLowerCase())
+          if (canonical) attempts.push({ subject: canonical.subject, date: timestamp })
+        })
+      })
+    }
+
+    const loadRecentSubjects = async () => {
+      try {
+        const localRows = await offlineDb.attempts.toArray()
+        localRows
+          .filter(row => row.mode !== 'study')
+          .forEach(row => {
+            const names = [
+              ...(Array.isArray(row.subjects) ? row.subjects : []),
+              ...(Array.isArray(row.subjectScores) ? row.subjectScores.map(score => score.subject) : []),
+              row.subject,
+            ].filter((name): name is string => typeof name === 'string' && name.trim() !== '')
+            addAttempt(names, row.completedAt)
+          })
+      } catch {}
+
+      if (navigator.onLine && user?.user_id) {
+        try {
+          const payload = await apiRequest<unknown>(`/api/history/${encodeURIComponent(user.user_id)}`)
+          asArray<any>(payload).forEach(item => {
+            if (item?.mode === 'study') return
+            const names = [
+              ...(Array.isArray(item?.subjects) ? item.subjects : []),
+              ...(Array.isArray(item?.subjectScores) ? item.subjectScores.map((score: any) => score?.subject) : []),
+              item?.subject,
+              item?.subjectName,
+              item?.subject_name,
+            ].filter((name): name is string => typeof name === 'string' && name.trim() !== '')
+            addAttempt(names, item?.completedAt || item?.completed_at || item?.date)
+          })
+        } catch {}
+      }
+
+      if (cancelled) return
+      const newestBySubject = new Map<string, number>()
+      attempts.forEach(attempt => {
+        const key = attempt.subject.toLowerCase()
+        newestBySubject.set(key, Math.max(newestBySubject.get(key) || 0, attempt.date))
+      })
+      const recent = Array.from(newestBySubject.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map(([key]) => canonicalSubjects.get(key))
+        .filter((subject): subject is SubjectItem => !!subject)
+      setRecentlyAttempted(recent)
+    }
+
+    void loadRecentSubjects()
+    const refresh = () => void loadRecentSubjects()
+    window.addEventListener('focus', refresh)
+    window.addEventListener('online', refresh)
+    window.addEventListener('examcore:attempt-saved', refresh)
+    return () => {
+      cancelled = true
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('online', refresh)
+      window.removeEventListener('examcore:attempt-saved', refresh)
+    }
+  }, [subjects, user?.user_id])
 
   const filtered = useMemo(() => { if (!search) return subjects; return subjects.filter(s => s.subject.toLowerCase().includes(search.toLowerCase())) }, [search, subjects])
   const toggleSubject = (subjectData: SubjectItem) => {
@@ -247,21 +336,53 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
         <div className="alert-card"><div className="alert-icon">i</div><div className="alert-text">{isJamb ? 'Choose one JAMB subject to continue to Question Years.' : isCbt ? 'CBT requires exactly 4 subjects. English Language is compulsory; Literature in English is optional.' : `Subjects for ${selectedExam}. Year-specific availability is applied on the next step.`}</div></div>
       </div>
       {loading ? <div className="no-result">Loading {selectedExam} subjects...</div> :
-        loadError ? <div className="no-result" role="alert">{loadError}</div> : filtered.length === 0 ? <div className="no-result">No subjects for {selectedExam}. Add in Admin.</div> :
-          <div className="subject-list">
-            {filtered.map((item) => {
-              const Icon = iconMap[item.subject] || BookOpen
-              const selected = isSelected(item.subject)
-              return (
-                <button key={item.subject} type="button" className={`subject-card ${selected ? 'selected' : ''} ${item.required ? 'required' : ''}`} aria-pressed={selected} onClick={() => toggleSubject(item)}>
-                  <span className="subject-icon-wrap"><Icon size={20} /></span>
-                  <span className="subject-details"><span className="subject-name">{item.subject}{item.required && <span className="required-badge">REQUIRED</span>}</span>{!isJamb && <span className="subject-meta">{item.questions} Questions{!isCbt && <> • {item.years}</>}</span>}</span>
-                  <span className="checkbox" aria-hidden="true">{selected && <Check size={14} />}</span>
-                  <span className="subject-chevron" aria-hidden="true"><ChevronRight size={20} /></span>
-                </button>
-              )
-            })}
-          </div>
+        loadError ? <div className="no-result" role="alert">{loadError}</div> : subjects.length === 0 ? <div className="no-result">No subjects for {selectedExam}. Add in Admin.</div> :
+          <>
+            <section className="subject-section" aria-labelledby="recent-subjects-heading">
+              <h2 id="recent-subjects-heading" className="subject-section-heading">Recently Attempted</h2>
+              {recentlyAttempted.length ? (
+                <div className="subject-list recent-subject-list">
+                  {recentlyAttempted
+                    .filter(item => item.subject.toLowerCase().includes(search.toLowerCase()))
+                    .map((item) => {
+                      const Icon = iconMap[item.subject] || BookOpen
+                      const selected = isSelected(item.subject)
+                      return (
+                        <button key={`recent-${item.subject}`} type="button" className={`subject-card ${selected ? 'selected' : ''} ${item.required ? 'required' : ''}`} aria-pressed={selected} onClick={() => toggleSubject(item)}>
+                          <span className="subject-icon-wrap"><Icon size={20} /></span>
+                          <span className="subject-details"><span className="subject-name">{item.subject}{item.required && <span className="required-badge">REQUIRED</span>}</span>{!isJamb && <span className="subject-meta">{item.questions} Questions{!isCbt && <> • {item.years}</>}</span>}</span>
+                          <span className="checkbox" aria-hidden="true">{selected && <Check size={14} />}</span>
+                          <span className="subject-chevron" aria-hidden="true"><ChevronRight size={20} /></span>
+                        </button>
+                      )
+                    })}
+                </div>
+              ) : (
+                <p className="recent-subject-empty">{search ? 'No recently attempted subjects match your search.' : 'No attempted subjects yet.'}</p>
+              )}
+            </section>
+            <section className="subject-section" aria-labelledby="all-subjects-heading">
+              <h2 id="all-subjects-heading" className="subject-section-heading">All Subjects</h2>
+              {filtered.length ? (
+                <div className="subject-list">
+                  {filtered.map((item) => {
+                    const Icon = iconMap[item.subject] || BookOpen
+                    const selected = isSelected(item.subject)
+                    return (
+                      <button key={item.subject} type="button" className={`subject-card ${selected ? 'selected' : ''} ${item.required ? 'required' : ''}`} aria-pressed={selected} onClick={() => toggleSubject(item)}>
+                        <span className="subject-icon-wrap"><Icon size={20} /></span>
+                        <span className="subject-details"><span className="subject-name">{item.subject}{item.required && <span className="required-badge">REQUIRED</span>}</span>{!isJamb && <span className="subject-meta">{item.questions} Questions{!isCbt && <> • {item.years}</>}</span>}</span>
+                        <span className="checkbox" aria-hidden="true">{selected && <Check size={14} />}</span>
+                        <span className="subject-chevron" aria-hidden="true"><ChevronRight size={20} /></span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="recent-subject-empty">No subjects match your search.</p>
+              )}
+            </section>
+          </>
       }
       {!isJamb && selectedSubjects.length > 0 && (
         <div className="sticky-continue">

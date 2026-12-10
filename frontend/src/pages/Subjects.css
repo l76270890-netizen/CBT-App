@@ -146,6 +146,29 @@
   gap: 0;
 }
 
+.subject-section {
+  width: 100%;
+}
+
+.subject-section-heading {
+  margin: 4px 16px 2px;
+  color: #f4f4f4;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.recent-subject-empty {
+  margin: 6px 16px 14px;
+  color: #92969c;
+  font-size: 12px;
+}
+
+.recent-subject-list {
+  padding-bottom: 12px;
+}
+
 .subject-card {
   min-height: 78px;
   background: transparent;

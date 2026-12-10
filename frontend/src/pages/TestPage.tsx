@@ -451,15 +451,6 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const testSubjects = Array.from(new Set([...subjectsList, ...questions.map(question => question.subject)].filter(Boolean)))
   const questionTopics = Array.from(new Set(questions.map(question => String(question.topic || '').trim() || '')))
     .filter(topic => topic.length > 0)
-
-  // Determine available topic tabs based on filterTopic from TestConfig
-  let availableTopicTabs: string[] | undefined
-  if (filterTopic && filterTopic !== 'All Topics') {
-    availableTopicTabs = [filterTopic]
-  } else {
-    const existingTopics = [...new Set(questionTopics)]
-    availableTopicTabs = ['All', ...existingTopics]
-  }
   
   // Group questions by topic for the current subject
   const currentSubjectQuestions = questions.filter(question => question.subject === q.subject)

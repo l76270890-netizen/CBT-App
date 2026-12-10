@@ -85,6 +85,9 @@ export async function saveOfflineAttempt(result: LocalResult): Promise<string> {
   const existing = await offlineDb.attempts.where("clientAttemptId").equals(clientAttemptId).first();
   if (existing?.id) record.id = existing.id;
   await offlineDb.attempts.put(toCloneable(record));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("examcore:attempt-saved"));
+  }
   return clientAttemptId;
 }
 

@@ -3454,11 +3454,27 @@ def history(user_id):
         return api_error("You can only read your own history.", 403, "forbidden")
     rows = CBTResult.query.filter_by(
         user_id=g.current_user.id, school_id=g.current_user.school_id).order_by(CBTResult.date.desc()).all()
-    return jsonify([{"id": row.id, "title": row.title, "score": row.score, "total": row.total,
-                     "duration": row.duration, "status": row.status, "mode": row.mode,
-                     "examType": row.examType, "examId": row.exam_id,
-                     "subject": row.subject_name,
-                     "date": iso_utc(row.completed_at or row.date)} for row in rows])
+    history_rows = []
+    for row in rows:
+        subjects = []
+        if row.subject_name:
+            subjects.append(row.subject_name)
+        if row.exam_id and row.client_attempt_id:
+            attempt_rows = Attempt.query.filter(
+                Attempt.student_id == g.current_user.id,
+                Attempt.school_id == g.current_user.school_id,
+                Attempt.exam_id == row.exam_id,
+                Attempt.client_attempt_id.like(f"{row.client_attempt_id}:%"),
+            ).order_by(Attempt.completed_at.desc()).all()
+            subjects.extend(attempt.subject for attempt in attempt_rows if attempt.subject)
+        subjects = list(dict.fromkeys(subject for subject in subjects if subject))
+        history_rows.append({"id": row.id, "title": row.title, "score": row.score, "total": row.total,
+                             "duration": row.duration, "status": row.status, "mode": row.mode,
+                             "examType": row.examType, "examId": row.exam_id,
+                             "subject": row.subject_name or (subjects[0] if subjects else None),
+                             "subjects": subjects,
+                             "date": iso_utc(row.completed_at or row.date)})
+    return jsonify(history_rows)
 
 
 @app.route("/api/history/result/<int:result_id>", methods=["DELETE"])
