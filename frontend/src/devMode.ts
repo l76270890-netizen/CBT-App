@@ -97,5 +97,7 @@ export function devFallbackResponse(path: string): unknown {
 
 /** Auth endpoints must never be faked — a real login must really fail. */
 export function isAuthPath(path: string): boolean {
-  return path.startsWith('/api/login') || path.startsWith('/api/register');
+  return path.startsWith('/api/login') ||
+    path.startsWith('/api/register') ||
+    path.startsWith('/api/password/');
 }

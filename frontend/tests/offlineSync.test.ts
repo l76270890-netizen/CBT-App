@@ -6,8 +6,22 @@ import {
   isQuotaError,
   toNumericId,
   isDownloadableExamId,
+  hasCompleteQuestionManifest,
   restoreRemainingSeconds,
+  syncSinceForOwner,
 } from "../src/offline/syncUtils.ts";
+
+test("sync watermarks are only reused for the account that created them", () => {
+  assert.equal(syncSinceForOwner({ ownerId: "student-1", since: "2026-01-01T00:00:00Z" }, "student-1"), "2026-01-01T00:00:00Z");
+  assert.equal(syncSinceForOwner({ ownerId: "student-1", since: "2026-01-01T00:00:00Z" }, "student-2"), undefined);
+  assert.equal(syncSinceForOwner({ since: "2026-01-01T00:00:00Z" }, "student-1"), undefined);
+});
+
+test("question sync verifies every manifest id rather than only the local row count", () => {
+  assert.equal(hasCompleteQuestionManifest([1, 2], 2, new Set(["1", "2"])), true);
+  assert.equal(hasCompleteQuestionManifest([1, 2], 2, new Set(["1", "3"])), false);
+  assert.equal(hasCompleteQuestionManifest([1], 2, new Set(["1", "2"])), false);
+});
 
 test("restoreRemainingSeconds subtracts offline elapsed time", () => {
   assert.equal(restoreRemainingSeconds(60, 10_000, 25_000), 45);

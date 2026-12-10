@@ -21,7 +21,7 @@ import time
 import tempfile
 import re
 import unicodedata
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 import smtplib
 import warnings
 import zipfile
@@ -134,6 +134,8 @@ def ensure_user_columns():
             missing.append('ALTER TABLE users ADD COLUMN reset_token VARCHAR(200)')
         if "reset_token_expires" not in existing_cols:
             missing.append('ALTER TABLE users ADD COLUMN reset_token_expires TIMESTAMP')
+        if "reset_token_sent_at" not in existing_cols:
+            missing.append('ALTER TABLE users ADD COLUMN reset_token_sent_at TIMESTAMP')
         if "email_change_pending" not in existing_cols:
             missing.append('ALTER TABLE users ADD COLUMN email_change_pending VARCHAR(120)')
         if "email_change_code_hash" not in existing_cols:
@@ -1045,6 +1047,9 @@ class User(db.Model):
     last_seen_at = db.Column(db.DateTime, nullable=True, index=True)
     subscription_plan = db.Column(db.String(16), nullable=True)
     subscription_expires_at = db.Column(db.DateTime, nullable=True, index=True)
+    reset_token = db.Column(db.String(64), nullable=True)
+    reset_token_expires = db.Column(db.DateTime, nullable=True)
+    reset_token_sent_at = db.Column(db.DateTime, nullable=True)
     is_owner = db.Column(db.Boolean, nullable=False, default=False, index=True)
     email_change_pending = db.Column(db.String(120), nullable=True)
     email_change_code_hash = db.Column(db.String(200), nullable=True)
@@ -1594,6 +1599,93 @@ def login():
     return authenticate(json_body())
 
 
+PASSWORD_RESET_MESSAGE = (
+    "If an account exists for that email, a password reset link will be sent shortly."
+)
+
+
+@app.route("/api/password/forgot", methods=["POST"])
+def request_password_reset():
+    email = json_body().get("email")
+    if not isinstance(email, str):
+        return api_error("Enter a valid email address.")
+    email = email.strip().lower()
+    if len(email) > 120 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return api_error("Enter a valid email address.")
+
+    user = User.query.filter(func.lower(User.email) == email).first()
+    if not user:
+        return jsonify(success=True, message=PASSWORD_RESET_MESSAGE)
+
+    now = utcnow()
+    if user.reset_token_sent_at and user.reset_token_sent_at > now - timedelta(seconds=60):
+        return jsonify(success=True, message=PASSWORD_RESET_MESSAGE)
+
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    user.reset_token = token_hash
+    user.reset_token_expires = now + timedelta(minutes=30)
+    user.reset_token_sent_at = now
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception("Could not create a password reset token for user %s", user.id)
+        return api_error("Could not start the password reset. Please try again.", 500, "password_reset_failed")
+
+    reset_url = f"{FRONTEND_URL.rstrip('/')}/reset-password?{urlencode({'token': raw_token})}"
+    try:
+        send_password_reset_email(user.email, reset_url)
+    except (OSError, ValueError, smtplib.SMTPException):
+        app.logger.exception("Password reset email could not be delivered for user %s", user.id)
+        try:
+            User.query.filter_by(id=user.id, reset_token=token_hash).update({
+                User.reset_token: None,
+                User.reset_token_expires: None,
+                User.reset_token_sent_at: None,
+            }, synchronize_session=False)
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            app.logger.exception("Could not clear undelivered password reset token for user %s", user.id)
+
+    return jsonify(success=True, message=PASSWORD_RESET_MESSAGE)
+
+
+@app.route("/api/password/reset", methods=["POST"])
+def reset_password():
+    data = json_body()
+    raw_token = data.get("token")
+    password = data.get("password")
+    if not isinstance(raw_token, str) or not raw_token or len(raw_token) > 200:
+        return api_error("This password reset link is invalid or expired.", 400, "invalid_reset_token")
+    if not isinstance(password, str) or len(password) < 8 or len(password) > 256:
+        return api_error("Password must be between 8 and 256 characters.")
+
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    user = User.query.filter_by(reset_token=token_hash).first()
+    now = utcnow()
+    if not user or not user.reset_token_expires or user.reset_token_expires <= now:
+        return api_error("This password reset link is invalid or expired.", 400, "invalid_reset_token")
+
+    user.password = generate_password_hash(password)
+    user.reset_token = None
+    user.reset_token_expires = None
+    user.reset_token_sent_at = None
+    AuthToken.query.filter(
+        AuthToken.user_id == user.id,
+        AuthToken.revoked_at.is_(None),
+    ).update({AuthToken.revoked_at: now}, synchronize_session=False)
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception("Could not reset password for user %s", user.id)
+        return api_error("Could not reset your password. Please try again.", 500, "password_reset_failed")
+
+    return jsonify(success=True, message="Your password has been reset. Sign in with your new password.")
+
+
 @app.route("/api/admin/login", methods=["POST"])
 def admin_login():
     # The former hardcoded admin password has been removed. Admin users are provisioned
@@ -1718,6 +1810,19 @@ def send_email_change_code(email, code):
         f"Your ExamCore email verification code is: {code}\n\n"
         "Enter this single-use code in the app within 10 minutes to confirm your new email address. "
         "If you did not request this change, you can ignore this message."
+    )
+    send_email_message(message)
+
+
+def send_password_reset_email(email, reset_url):
+    message = EmailMessage()
+    message["Subject"] = "Reset your ExamCore password"
+    message["To"] = email
+    message.set_content(
+        "We received a request to reset your ExamCore password.\n\n"
+        f"Use this secure link to choose a new password:\n{reset_url}\n\n"
+        "This link expires in 30 minutes and can only be used once. "
+        "If you did not request a password reset, you can ignore this email."
     )
     send_email_message(message)
 
@@ -3471,6 +3576,7 @@ def history(user_id):
         history_rows.append({"id": row.id, "title": row.title, "score": row.score, "total": row.total,
                              "duration": row.duration, "status": row.status, "mode": row.mode,
                              "examType": row.examType, "examId": row.exam_id,
+                             "clientAttemptId": row.client_attempt_id,
                              "subject": row.subject_name or (subjects[0] if subjects else None),
                              "subjects": subjects,
                              "date": iso_utc(row.completed_at or row.date)})
@@ -4367,11 +4473,22 @@ def study_meta():
     availability = {}
     for et, subj, topic, year, c in counts:
         availability.setdefault(et or "", {}).setdefault(subj or "", {}).setdefault(topic or "", {})[str(year)] = c
+    updated_rows = db.session.query(
+        Question.examType, Question.subject, func.max(Question.updated_at)
+    ).filter(
+        Question.school_id == school_id, Question.examId.is_(None)
+    ).group_by(Question.examType, Question.subject).all()
+    updated_at_by_subject = {}
+    for et, subj, updated_at in updated_rows:
+        updated_at_by_subject.setdefault(et or "", {})[subj or ""] = (
+            iso_utc(updated_at) if updated_at else None
+        )
     return jsonify({
         "examTypes": sorted(STUDY_EXAM_TYPES),
         "subjectsByExamType": STUDY_SUBJECTS_BY_EXAM,
         "topicsBySubject": STUDY_TOPICS_BY_SUBJECT,
         "availability": availability,
+        "updatedAtBySubject": updated_at_by_subject,
     })
 
 
@@ -4967,13 +5084,15 @@ def student_novel_attempts_sync():
         if not isinstance(attempts, list):
             return api_error("attempts must be a list.")
         saved = 0
+        accepted = []
         for item in attempts:
             if not isinstance(item, dict):
                 continue
-            cid = str(item.get("clientAttemptId") or item.get("id") or "").strip()
+            cid = str(item.get("clientAttemptId") or item.get("id") or "").strip()[:120]
             if not cid:
                 continue
             if NovelAttempt.query.filter_by(user_id=g.current_user.id, client_attempt_id=cid).first():
+                accepted.append(cid)
                 continue
             try:
                 novel_id = int(item.get("novelId"))
@@ -4994,10 +5113,11 @@ def student_novel_attempts_sync():
                     completed_at = utcnow()
             row = NovelAttempt(user_id=g.current_user.id, novel_id=novel_id, client_attempt_id=cid[:120], score=score, total=total, answers=item.get("answers"), completed_at=completed_at)
             db.session.add(row)
+            accepted.append(cid)
             saved += 1
         if saved:
             db.session.commit()
-        return jsonify(success=True, saved=saved)
+        return jsonify(success=True, saved=saved, accepted=accepted)
     except SQLAlchemyError:
         app.logger.exception("Failed to sync novel attempts")
         try:

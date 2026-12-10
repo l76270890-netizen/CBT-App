@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, BookOpenCheck, ChartNoAxesColumnIncreasing, ShieldCheck, Terminal } from 'lucide-react'
+import { ArrowRight, BookOpenCheck, ChartNoAxesColumnIncreasing, Eye, EyeOff, ShieldCheck, Terminal } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { DEV_MODE_AVAILABLE } from '../devMode'
 import './Auth.css'
@@ -8,6 +8,7 @@ export default function Login({ setActivePage }: { setActivePage: (p: string) =>
   const { login, enterDevMode } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
@@ -24,8 +25,8 @@ export default function Login({ setActivePage }: { setActivePage: (p: string) =>
       } else {
         setError(result.message || 'Login failed')
       }
-    } catch (loginError) {
-      setError(loginError instanceof Error ? loginError.message : 'Login failed - check your connection and try again')
+    } catch {
+      setError('Could not sign in. Please try again.')
     } finally {
       setIsLoading(false)
     }
@@ -84,17 +85,25 @@ export default function Login({ setActivePage }: { setActivePage: (p: string) =>
               />
             </div>
             <div className="input-group">
-              <label htmlFor="login-password">Password</label>
-              <input
-                id="login-password"
-                className="auth-input"
-                value={password}
-                onChange={event => setPassword(event.target.value)}
-                placeholder="Enter your password"
-                type="password"
-                autoComplete="current-password"
-                required
-              />
+              <div className="auth-password-label-row">
+                <label htmlFor="login-password">Password</label>
+                <button type="button" className="auth-link" onClick={() => setActivePage('forgotPassword')}>Forgot password?</button>
+              </div>
+              <div className="auth-password-input-wrap">
+                <input
+                  id="login-password"
+                  className="auth-input"
+                  value={password}
+                  onChange={event => setPassword(event.target.value)}
+                  placeholder="Enter your password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                />
+                <button type="button" className="auth-password-toggle" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
             </div>
             <button className="auth-btn-primary" type="submit" disabled={isLoading}>
               {isLoading ? 'Signing in...' : 'Sign In'} {!isLoading && <ArrowRight size={17} />}

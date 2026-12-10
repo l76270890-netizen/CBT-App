@@ -10,12 +10,12 @@ import {
   findQuestionBySubject,
   saveQuestion,
 } from "./indexedDB";
-import { chunk, isQuotaError, isDownloadableExamId, type SyncState } from "./syncUtils";
+import { chunk, hasCompleteQuestionManifest, isQuotaError, isDownloadableExamId, syncSinceForOwner, type SyncState } from "./syncUtils";
 
 // Must match the image cache name used by public/sw.js so the service worker can
 // serve question diagrams offline. The old value ("examcore-images-v1") was never
 // read by the service worker, so cached images were not available offline.
-const IMAGE_CACHE = "examcore-images-v2";
+const IMAGE_CACHE = "examcore-images-v3";
 const SYNC_STATE_KEY = "examcore:sync:state";
 const SYNC_PROGRESS_EVENT = "examcore:sync-progress";
 const BATCH_SIZE = 200;
@@ -84,6 +84,15 @@ function saveSyncState(patch: Partial<SyncState>) {
     localStorage.setItem(SYNC_STATE_KEY, JSON.stringify({ ...loadSyncState(), ...patch }));
   } catch {
     // localStorage may be unavailable (private mode); sync still works per-session.
+  }
+}
+
+function currentSyncOwner(): string | undefined {
+  try {
+    const user = JSON.parse(localStorage.getItem("cbt_user") || "null");
+    return user?.user_id == null ? undefined : String(user.user_id);
+  } catch {
+    return undefined;
   }
 }
 
@@ -157,6 +166,19 @@ export async function cacheQuestionImage(imageUrl?: string): Promise<void> {
     }
   } catch {
     // A failed image must not block the downloadable question pack.
+  }
+}
+
+export async function getCachedQuestionImage(imageUrl: string): Promise<string | null> {
+  if (!imageUrl || typeof caches === "undefined" || typeof URL === "undefined") return null;
+  try {
+    const url = resolveQuestionImageUrl(imageUrl);
+    const cache = await caches.open(IMAGE_CACHE);
+    const response = await cache.match(url);
+    if (!response) return null;
+    return URL.createObjectURL(await response.blob());
+  } catch {
+    return null;
   }
 }
 
@@ -295,7 +317,7 @@ async function cacheImages(rows: CachedQuestion[], onProgress?: (count: number) 
   return images;
 }
 
-async function checkStorageAvailable(): Promise<void> {
+export async function checkStorageAvailable(): Promise<void> {
   if (typeof navigator === "undefined" || !navigator.storage?.estimate) return;
   try {
     const { usage, quota } = await navigator.storage.estimate();
@@ -334,7 +356,9 @@ export async function syncAllQuestions(_config?: TestConfigType): Promise<void> 
     emit({ phase: "syncing", total: manifest.total, message: "Checking for new and updated questions…" });
 
     const state = loadSyncState();
-    const rawRows = await fetchSyncQuestions(state.since);
+    const ownerId = currentSyncOwner();
+    const since = syncSinceForOwner(state, ownerId);
+    const rawRows = await fetchSyncQuestions(since);
     const mapped = rawRows
       .map((row) => mapSyncRow(row))
       .filter((row): row is CachedQuestion => Boolean(row));
@@ -346,14 +370,19 @@ export async function syncAllQuestions(_config?: TestConfigType): Promise<void> 
     const images = await cacheImages(mapped);
 
     // Verify: local count must match the server manifest before we claim ready.
-    const localCount = await offlineDb.questions.count();
-    const verified = localCount >= manifest.total;
-    saveSyncState({
-      since: manifest.serverTime,
-      total: manifest.total,
-      stored: localCount,
-      syncedAt: Date.now(),
-    });
+    const localQuestions = await offlineDb.questions.toArray();
+    const localCount = localQuestions.length;
+    const localIds = new Set(localQuestions.map((question) => String(question.id)));
+    const verified = hasCompleteQuestionManifest(manifest.ids, manifest.total, localIds);
+    saveSyncState(verified
+      ? {
+          since: manifest.serverTime,
+          ownerId,
+          total: manifest.total,
+          stored: localCount,
+          syncedAt: Date.now(),
+        }
+      : { total: manifest.total, stored: localCount });
 
     if (verified) {
       emit({

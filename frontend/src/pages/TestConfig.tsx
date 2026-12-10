@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { ArrowLeft, Clock, Timer, BookCheck, GraduationCap, Check, Download, Loader2, Grid3X3, Pencil, ChevronDown, Layers } from 'lucide-react'
+import { ArrowLeft, Clock, Timer, BookCheck, GraduationCap, Check, Download, Grid3X3, Pencil, ChevronDown, Layers } from 'lucide-react'
 import type { TestConfigType } from '../types'
 import { downloadQuestionsForTest, loadCachedQuestions } from '../offline/questions'
 import { getAllQuestions } from '../offline/indexedDB'
@@ -34,7 +34,6 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
   const [duration, setDuration] = useState<number>(testConfig.duration || 60)
   const [questionCount, setQuestionCount] = useState<number>(testConfig.questionCount || 0)
   const [downloading, setDownloading] = useState(false)
-  const [downloadMessage, setDownloadMessage] = useState('')
   const [downloadError, setDownloadError] = useState('')
   const [closing, setClosing] = useState(false)
   const yearAdjustedRef = useRef<string>('')
@@ -189,7 +188,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
             : Promise.resolve([]),
           getAllQuestions().catch(() => []),
         ])
-        const cachedQuestions = examCached.length ? examCached : indexedCached
+        const cachedQuestions = testConfig.examId ? examCached : indexedCached
         cachedQuestions.forEach(question => addQuestion({
           id: question.id,
           subject: question.subject,
@@ -225,9 +224,9 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
               year: Number(row.year) || undefined,
             })
           })
-        } catch (error) {
+        } catch {
           if (!questionsById.size) {
-            setTopicLoadError(error instanceof Error ? error.message : 'Could not load topics.')
+            setTopicLoadError('Could not load topics.')
           }
         }
       }
@@ -400,15 +399,11 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       topicFocus: topicFocusActive,
     }
     setDownloading(true)
-    setDownloadMessage('')
     setDownloadError('')
     try {
-      const results = await downloadQuestionsForTest(offlineConfig)
-      const questionCount = results.reduce((sum, item) => sum + item.questions, 0)
-      const imageCount = results.reduce((sum, item) => sum + item.images, 0)
-      setDownloadMessage(`${questionCount} questions and ${imageCount} diagrams saved for offline use.`)
-    } catch (error) {
-      setDownloadError(error instanceof Error ? error.message : 'Could not download questions for offline use.')
+      await downloadQuestionsForTest(offlineConfig)
+    } catch {
+      setDownloadError('Could not save this question pack.')
     } finally {
       setDownloading(false)
     }
@@ -649,12 +644,11 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       </div>
 
           <div className="config-card">
-            <h3><Download size={14}/> Offline access</h3>
-            <p style={{margin:'0 0 10px', fontSize:13}}>Save this test and its diagrams so you can practise without internet.</p>
+            <h3><Download size={14}/> Question pack</h3>
+            <p style={{margin:'0 0 10px', fontSize:13}}>Save this test's questions and diagrams to this device.</p>
             <button type="button" className="dur-btn" onClick={handleDownload} disabled={downloading || noAvailable || !subjectsForYear.length || totalQuestions <= 0} style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,width:'100%',padding:'12px'}}>
-              {downloading ? <Loader2 size={16} className="spin"/> : <Download size={16}/>} {downloading ? 'Downloading...' : 'Download for Offline'}
+              <Download size={16}/> Save question pack
             </button>
-            {downloadMessage && <p role="status" style={{margin:'10px 0 0',fontSize:12,color:'var(--success, #22c55e)'}}>{downloadMessage}</p>}
             {downloadError && <p role="alert" style={{margin:'10px 0 0',fontSize:12,color:'var(--danger, #ef4444)'}}>{downloadError}</p>}
           </div>
 

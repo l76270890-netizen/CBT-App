@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { AlertTriangle, Calculator } from 'lucide-react'
+import { AlertTriangle, Calculator, Check, X } from 'lucide-react'
 import type { TestConfigType } from '../types'
 import './TestPage.css'
 import { API_URL } from '../config'
@@ -9,7 +9,8 @@ import { loadCachedQuestions, syncAllQuestions, cacheQuestionImage } from '../of
 import { getAllQuestions, putQuestion } from '../offline/indexedDB'
 import { saveOfflineAttempt, saveDraft, loadDraft, clearDraft, saveExamResult } from '../offline/attempts'
 import { syncPendingAttempts } from '../offline/sync'
-import { queueStudyActivity } from '../offline/study'
+import { loadStudyQuestions, queueStudyActivity } from '../offline/study'
+import { queueNovelAttempt } from '../novelStore'
 import { toAnswerIndex } from '../answerUtils'
 import { restoreRemainingSeconds } from '../offline/syncUtils'
 
@@ -82,44 +83,58 @@ export default function Test({ setActivePage, testConfig }: Props) {
         (subjectsList.length ? subjectsList : [singleSubject]).map(subject => subject.trim().toLowerCase()),
       )
 
-      // 1. Try localStorage (from admin)
-      try {
-        const cached = localStorage.getItem('current_questions')
-        if (cached) {
-          const data = JSON.parse(cached)
-          fetched = data.map((d: any, i: number) => ({
-            id: d.id || `q-${i}`,
-            subject: d.subject || singleSubject,
-            question: d.question,
-            imageUrl: d.imageUrl || d.image_url || undefined,
-            options: Array.isArray(d.options)? d.options : [d.options.A, d.options.B, d.options.C, d.options.D],
-            answer: toAnswerIndex(d.answer ?? d.correctAnswer),
-            explanation: d.explanation || '',
-            topic: d.topic || '',
-            year: Number(d.year) || undefined,
-          })).filter((question: Question) => selectedSubjectKeys.has(question.subject.trim().toLowerCase()))
-          localStorage.removeItem('current_questions')
-        }
-      } catch {}
-
-      // 1. Load questions from localIndexedDB (transaction-safe helper)
-      let fetchedFromIdx: Question[] = []
-      const idxQuestions = await getAllQuestions()
-      for (const q of idxQuestions) {
-        if (!q || !selectedSubjectKeys.has(String(q.subject || '').trim().toLowerCase())) continue
-        fetchedFromIdx.push({
-          id: String(q.id),
-          subject: q.subject,
-          question: q.question,
-          imageUrl: q.imageUrl || (q as any).image_url || undefined,
-          options: Array.isArray(q.options) ? q.options : [(q as any).options?.A, (q as any).options?.B, (q as any).options?.C, (q as any).options?.D, (q as any).options?.E].filter(Boolean) as string[],
-          answer: toAnswerIndex(q.answer ?? (q as any).correctAnswer),
-          explanation: q.explanation || '',
-          topic: q.topic || '',
-          year: q.year,
-        })
+      if (!examId || testConfig.fromStudy) {
+        try {
+          const cached = localStorage.getItem('current_questions')
+          if (cached) {
+            const data = JSON.parse(cached)
+            fetched = data.map((d: any, i: number) => ({
+              id: d.id || `q-${i}`,
+              subject: d.subject || singleSubject,
+              question: d.question,
+              imageUrl: d.imageUrl || d.image_url || undefined,
+              options: Array.isArray(d.options)? d.options : [d.options.A, d.options.B, d.options.C, d.options.D],
+              answer: toAnswerIndex(d.answer ?? d.correctAnswer),
+              explanation: d.explanation || '',
+              topic: d.topic || '',
+              year: Number(d.year) || undefined,
+            })).filter((question: Question) => selectedSubjectKeys.has(question.subject.trim().toLowerCase()))
+            localStorage.removeItem('current_questions')
+          }
+        } catch {}
       }
-      fetched = [...fetchedFromIdx, ...fetched]
+
+      if (!examId && !testConfig.fromStudy) {
+        const idxQuestions = await getAllQuestions()
+        fetched = [...idxQuestions
+          .filter(q => q && selectedSubjectKeys.has(String(q.subject || '').trim().toLowerCase()))
+          .map(q => ({
+            id: String(q.id),
+            subject: q.subject,
+            question: q.question,
+            imageUrl: q.imageUrl || (q as any).image_url || undefined,
+            options: Array.isArray(q.options) ? q.options : [(q as any).options?.A, (q as any).options?.B, (q as any).options?.C, (q as any).options?.D, (q as any).options?.E].filter(Boolean) as string[],
+            answer: toAnswerIndex(q.answer ?? (q as any).correctAnswer),
+            explanation: q.explanation || '',
+            topic: q.topic || '',
+            year: q.year,
+          })), ...fetched]
+      }
+
+      if (testConfig.fromStudy && fetched.length === 0) {
+        const cachedStudyQuestions = await loadStudyQuestions(examType, singleSubject, filterTopic || undefined, String(testConfig.year || ''))
+        fetched = cachedStudyQuestions.map(question => ({
+          id: String(question.id),
+          subject: question.subject,
+          question: question.question,
+          imageUrl: question.imageUrl,
+          options: question.options,
+          answer: question.answer,
+          explanation: question.explanation,
+          topic: question.topic,
+          year: question.year,
+        }))
+      }
 
       // Fill subjects that aren't already present in the local question bank.
       if (examId && subjectsList.length > 0) {
@@ -364,7 +379,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
       total: questions.length,
       duration: calculateDuration(),
       status: score >= questions.length*0.5 ? 'Passed' : 'Failed',
-      mode: testConfig.mode,
+      mode: testConfig.fromStudy ? 'study' : testConfig.mode,
       examType: examType,
       answers,
       correctAnswers: questions.map(q=>q.answer),
@@ -398,16 +413,22 @@ export default function Test({ setActivePage, testConfig }: Props) {
     await saveExamResult(result)
     localStorage.setItem('lastTestResult', JSON.stringify(result))
     await clearDraft(draftKey).catch(() => {})
-    // Novel CBT practice: save offline and sync later (dedupe via clientAttemptId)
+    // Keep novel practice results locally until the background sync can confirm them.
     try {
       const novelCtx = localStorage.getItem('current_novel_practice')
       if (novelCtx) {
         const ctx = JSON.parse(novelCtx)
         const attempt = { clientAttemptId: `novel-${ctx.novelId || 'x'}-${result.id}`, novelId: ctx.novelId, score: result.score, total: result.total, answers: result.answers, completedAt: result.date }
-        const key = 'novel_pending_attempts'
-        const pending = JSON.parse(localStorage.getItem(key) || '[]')
-        if (!pending.find((p:any)=>p.clientAttemptId===attempt.clientAttemptId)) { pending.push(attempt); localStorage.setItem(key, JSON.stringify(pending)) }
-        try { await apiRequest('/api/novels/attempts/sync', { method: 'POST', body: JSON.stringify({ attempts: [attempt] }) }); const left = (JSON.parse(localStorage.getItem(key)||'[]') as any[]).filter((p:any)=>p.clientAttemptId!==attempt.clientAttemptId); localStorage.setItem(key, JSON.stringify(left)) } catch {}
+        try {
+          await queueNovelAttempt(attempt)
+        } catch (error) {
+          console.warn('Could not save novel practice result locally', error)
+          const pending = JSON.parse(localStorage.getItem('novel_pending_attempts') || '[]')
+          if (Array.isArray(pending) && !pending.some((item: any) => item?.clientAttemptId === attempt.clientAttemptId)) {
+            pending.push(attempt)
+            localStorage.setItem('novel_pending_attempts', JSON.stringify(pending))
+          }
+        }
         localStorage.removeItem('current_novel_practice')
       }
     } catch {}
@@ -590,7 +611,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
                       {selectedAnswer!==null && (
                         <>
                           <div className={`answer-status ${selectedAnswer===q.answer ? 'correct' : 'wrong'}`}>
-                            {selectedAnswer===q.answer ? '✓ Correct' : '✗ Incorrect'}
+                            {selectedAnswer===q.answer ? <><Check size={14} /> Correct</> : <><X size={14} /> Incorrect</>}
                           </div>
                           <div className="correct-answer-line"><strong>Correct Answer:</strong> {correctLetter}. {correctText}</div>
                           <div className="explanation-label">Explanation</div>
@@ -704,7 +725,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
           </section>
         </div>
       )}
-      {showCalc && <div className="calc-overlay" onClick={()=>setShowCalc(false)}><div className="calc-modal" onClick={e=>e.stopPropagation()}><div className="calc-header"><h3>Calc</h3><button onClick={()=>setShowCalc(false)}>✕</button></div><div className="calc-display">{calcInput}</div><div className="calc-keys">{['C','⌫','/','*','7','8','9','-','4','5','6','+','1','2','3','=','0','.'].map(k=><button key={k} className={`calc-key ${k==='='?'equals':''}`} onClick={()=>{if(k==='C') setCalcInput('0'); else if(k==='⌫') setCalcInput(p=>p.length>1?p.slice(0,-1):'0'); else if(k==='='){try{setCalcInput(Function(`"use strict";return (${calcInput})`)().toString())}catch{setCalcInput('Error')}} else setCalcInput(p=>p==='0'?k:p+k)}}>{k}</button>)}</div></div></div>}
+      {showCalc && <div className="calc-overlay" onClick={()=>setShowCalc(false)}><div className="calc-modal" onClick={e=>e.stopPropagation()}><div className="calc-header"><h3>Calc</h3><button onClick={()=>setShowCalc(false)} aria-label="Close calculator"><X size={16} /></button></div><div className="calc-display">{calcInput}</div><div className="calc-keys">{['C','⌫','/','*','7','8','9','-','4','5','6','+','1','2','3','=','0','.'].map(k=><button key={k} className={`calc-key ${k==='='?'equals':''}`} onClick={()=>{if(k==='C') setCalcInput('0'); else if(k==='⌫') setCalcInput(p=>p.length>1?p.slice(0,-1):'0'); else if(k==='='){try{setCalcInput(Function(`"use strict";return (${calcInput})`)().toString())}catch{setCalcInput('Error')}} else setCalcInput(p=>p==='0'?k:p+k)}}>{k}</button>)}</div></div></div>}
     </div>
   )
 }

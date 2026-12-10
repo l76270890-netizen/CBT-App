@@ -5,12 +5,13 @@ type Props = {
 }
 
 import { useState, useMemo, useEffect } from 'react'
-import { BookOpen, Calculator, Atom, Beaker, Zap, Landmark, Search, X, ChevronRight, ArrowLeft, Feather, ShoppingBag, BarChart3, Layers, CalendarDays, Library, Download, FileText, PlayCircle, Trash2, RefreshCw, HardDrive, Bookmark, Minus, Plus, List, BookMarked } from 'lucide-react'
+import { BookOpen, Calculator, Atom, Beaker, Zap, Landmark, Search, X, ChevronRight, ArrowLeft, Feather, ShoppingBag, BarChart3, Layers, CalendarDays, Library, Download, FileText, PlayCircle, Trash2, RefreshCw, HardDrive, Bookmark, Minus, Plus, List, BookMarked, Lightbulb } from 'lucide-react'
 import { apiRequest, asArray } from '../api'
 import { toAnswerIndex } from '../answerUtils'
 import type { Novel, NovelProgress } from '../novelTypes'
-import { getDownloadedNovels, getDownloadedNovel, saveNovelDownload, removeDownloadedNovel, getNovelBlob, saveProgressLocal, getProgressLocal, getPendingAttempts, clearPendingAttempts, estimateStorage } from '../novelStore'
+import { getDownloadedNovels, getDownloadedNovel, saveNovelDownload, removeDownloadedNovel, getNovelBlob, saveProgressLocal, getProgressLocal } from '../novelStore'
 import { cacheStudyMeta, loadStudyMeta, cacheStudyQuestions, loadStudyQuestions, studyQuestionCountsBySubject, studyAvailability } from '../offline/study'
+import { syncPendingAttempts } from '../offline/sync'
 import './Study.css'
 
 type SubjectMeta = { id: string; name: string; icon: any; color: string; dept: 'ALL' | 'SCIENCE' | 'ART' | 'COMMERCIAL' }
@@ -31,9 +32,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
   const [catalogError, setCatalogError] = useState('')
   const [catalogRetry, setCatalogRetry] = useState(0)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
-  const [offlineCounts, setOfflineCounts] = useState<Record<string, number>>({})
   const [offlineAvailability, setOfflineAvailability] = useState<Record<string, Record<string, Record<string, number>>>>({})
-  const [downloadingSubject, setDownloadingSubject] = useState<string | null>(null)
   // Novels
   const [novelView, setNovelView] = useState<NovelView>('library')
   const [novels, setNovels] = useState<Novel[]>([])
@@ -48,17 +47,13 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
   const [readerChapterIndex, setReaderChapterIndex] = useState(0)
   const [readerFont, setReaderFont] = useState(16)
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
-  const [storageInfo, setStorageInfo] = useState({ usage: 0, quota: 0 })
+  const [cachedCoverUrls, setCachedCoverUrls] = useState<Record<number, string>>({})
 
   const examType = (selectedExam || 'JAMB').toString()
 
   const refreshOfflineData = async () => {
     try {
-      const [counts, availability] = await Promise.all([
-        studyQuestionCountsBySubject(examType),
-        studyAvailability(examType),
-      ])
-      setOfflineCounts(counts)
+      const availability = await studyAvailability(examType)
       setOfflineAvailability(availability)
     } catch {}
   }
@@ -80,7 +75,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
         setCatalog(nextCatalog)
         await cacheStudyMeta(examType, data)
         setCatalogError('')
-      } catch (e) {
+      } catch {
         if (cancelled) return
         try {
           const cached = await loadStudyMeta(examType)
@@ -98,10 +93,10 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
               return
             }
           } catch {}
-          setCatalogError('Offline mode: connect once to download study questions.')
+          setCatalogError('Could not load the study catalog.')
           return
         }
-        setCatalogError(e instanceof Error ? e.message : 'Could not load study catalog.')
+        setCatalogError('Could not load study catalog.')
       } finally {
         if (!cancelled) setCatalogLoading(false)
       }
@@ -251,7 +246,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
         }))
       }
       if (!questions.length) {
-        alert(opts.topic ? `No study questions found for ${subjectName} • ${opts.topic} (${examType}). Download it while online first.` : `No study questions found for ${subjectName} • ${opts.year} (${examType}). Download it while online first.`)
+        alert(opts.topic ? `No study questions found for ${subjectName} • ${opts.topic} (${examType}).` : `No study questions found for ${subjectName} • ${opts.year} (${examType}).`)
         return
       }
       localStorage.setItem('current_questions', JSON.stringify(questions))
@@ -261,32 +256,9 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
         ...(opts.topic ? { topic: opts.topic } : {}), mode: 'practice', difficulty: 'Normal', showAnswers: true, fromStudy: true,
       })
       setActivePage('test')
-    } catch (e) {
-      alert(e instanceof Error ? e.message : 'Could not load study questions.')
+    } catch {
+      alert('Could not load study questions.')
     } finally { setActionLoading(null) }
-  }
-
-  const downloadStudySubject = async (subjectName: string) => {
-    if (!navigator.onLine) {
-      alert('Connect to the internet to download study questions.')
-      return
-    }
-    setDownloadingSubject(subjectName)
-    try {
-      const params = new URLSearchParams({ examType, subject: subjectName, all: '1' })
-      const rows = asArray<any>(await apiRequest<any[]>(`/api/study/questions?${params.toString()}`))
-      const cached = await cacheStudyQuestions(examType, subjectName, rows)
-      await refreshOfflineData()
-      if (cached.length) {
-        alert(`Saved ${cached.length} ${subjectName} question${cached.length === 1 ? '' : 's'} for offline study.`)
-      } else {
-        alert(`No ${subjectName} study questions were available to download.`)
-      }
-    } catch (e) {
-      alert(e instanceof Error ? e.message : 'Could not download study questions.')
-    } finally {
-      setDownloadingSubject(null)
-    }
   }
 
   const openSubject = (subjectId: string) => { setSelectedSubject(subjectId); setStep('modes') }
@@ -297,43 +269,52 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
 
   // ---- Novels ----
   const refreshDownloaded = async () => {
-    try { setDownloadedNovels(await getDownloadedNovels()); setStorageInfo(await estimateStorage()) } catch {}
-  }
-  const syncPending = async () => {
-    try {
-      const pending = await getPendingAttempts()
-      if (!pending.length) return
-      await apiRequest<any>('/api/novels/attempts/sync', { method: 'POST', body: JSON.stringify({ attempts: pending }) })
-      await clearPendingAttempts(pending.map(p => p.clientAttemptId))
-    } catch {}
+    try { setDownloadedNovels(await getDownloadedNovels()) } catch {}
   }
   const loadNovels = async () => {
     setNovelsLoading(true)
     try {
-      await refreshDownloaded(); await syncPending()
+      await refreshDownloaded()
       if (!navigator.onLine) {
         setNovels([])
-        setNovelsError('You are offline. Downloaded novels are available below.')
+        setNovelsError('')
       } else {
         const data = await apiRequest<any>('/api/novels')
         setNovels(asArray<any>(data?.novels ?? data))
         setNovelsError('')
       }
-    } catch (e) {
+    } catch {
       setNovels([])
-      setNovelsError(e instanceof Error ? e.message : 'Could not load novels from server.')
+      setNovelsError('Could not load novels.')
       await refreshDownloaded()
     } finally { setNovelsLoading(false) }
   }
   useEffect(() => { if (studySection === 'novels') void loadNovels() }, [studySection])
   useEffect(() => {
-    const on = () => { if (studySection === 'novels') void syncPending() }
-    window.addEventListener('online', on)
-    return () => window.removeEventListener('online', on)
+    if (studySection === 'novels') void syncPendingAttempts()
   }, [studySection])
+
+  useEffect(() => {
+    let active = true
+    const urls: string[] = []
+    void Promise.all(downloadedNovels.map(async (novel) => {
+      const blob = await getNovelBlob('covers', novel.id).catch(() => null)
+      if (!blob || !active) return [novel.id, ''] as const
+      const url = URL.createObjectURL(blob)
+      urls.push(url)
+      return [novel.id, url] as const
+    })).then((entries) => {
+      if (active) setCachedCoverUrls(Object.fromEntries(entries.filter(([, url]) => Boolean(url))))
+    })
+    return () => {
+      active = false
+      urls.forEach((url) => URL.revokeObjectURL(url))
+    }
+  }, [downloadedNovels])
 
   const downloadedIds = useMemo(() => new Set(downloadedNovels.map(n => n.id)), [downloadedNovels])
   const downloadStatusFor = (id: number) => downloadState[id]?.status || (downloadedIds.has(id) ? 'downloaded' : 'not_downloaded')
+  const coverFor = (novel: Novel) => cachedCoverUrls[novel.id] || novel.coverUrl || ''
   const mergedNovels: Novel[] = useMemo(() => {
     const map = new Map<number, Novel>()
     for (const n of novels) map.set(n.id, { ...n })
@@ -362,9 +343,9 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
       const lp = await getProgressLocal(id).catch(() => null)
       if (lp) detail.progress = { ...(detail.progress || {}), ...lp }
       setSelectedNovel(detail)
-    } catch (e) {
+    } catch {
       if (!local) {
-        setNovelsError(e instanceof Error ? e.message : 'Could not load novel details.')
+        setNovelsError('Could not load novel details.')
         setNovelView('library')
       }
     }
@@ -394,13 +375,13 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
       setDownloadState(s => ({ ...s, [novel.id]: { status: 'downloaded', percent: 100 } }))
       await refreshDownloaded()
       if (selectedNovel?.id === novel.id) setSelectedNovel(detail)
-    } catch (e) {
-      setDownloadState(s => ({ ...s, [novel.id]: { status: 'failed', percent: 0, error: e instanceof Error ? e.message : 'Download failed' } }))
+    } catch {
+      setDownloadState(s => ({ ...s, [novel.id]: { status: 'failed', percent: 0, error: 'Could not save this novel.' } }))
     }
   }
 
   const removeLocalNovel = async (id: number) => {
-    if (!confirm('Remove this downloaded novel from this device? The server copy will not be deleted.')) return
+    if (!confirm('Remove this saved novel from this device? The server copy will not be deleted.')) return
     await removeDownloadedNovel(id)
     setDownloadState(s => { const n = { ...s }; delete n[id]; return n })
     await refreshDownloaded()
@@ -408,7 +389,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
 
   const openReader = async (novel: Novel, continueReading = false) => {
     const local = await getDownloadedNovel(novel.id)
-    if (!local) { alert('Download this novel for offline reading first.'); return }
+    if (!local) { alert('This novel has not been saved to this device.'); return }
     const prog = await getProgressLocal(novel.id)
     let idx = 0
     if (continueReading && prog?.chapterId && Array.isArray(local.chapters)) {
@@ -436,7 +417,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
 
   const openPdfReader = async (novel: Novel) => {
     const blob = await getNovelBlob('pdfs', novel.id)
-    if (!blob) { alert('Download the PDF for offline reading first (if available and permitted).'); return }
+    if (!blob) { alert('This PDF has not been saved to this device.'); return }
     if (pdfUrl) URL.revokeObjectURL(pdfUrl)
     setPdfUrl(URL.createObjectURL(blob))
     setSelectedNovel(novel)
@@ -462,13 +443,6 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
     setActivePage('test')
   }
 
-  const formatSize = (bytes?: number | null) => {
-    if (bytes == null) return '—'
-    if (bytes < 1024) return `${bytes} B`
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  }
-
   // ---- HOME: Subjects & Novels cards ----
   if (studySection === 'home') {
     return (
@@ -491,7 +465,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
           <button type="button" className="study-home-card" onClick={() => setStudySection('novels')}>
             <div className="study-home-card-icon"><Library size={28} /></div>
             <div className="study-home-card-title">Novels</div>
-            <div className="study-home-card-desc">Download and read novels offline</div>
+            <div className="study-home-card-desc">Save and read novels on this device</div>
           </button>
         </div>
       </div>
@@ -544,14 +518,14 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
         <div className="study-page">
           <div className="study-header topic-header">
             <button className="back-btn" onClick={() => { if (pdfUrl) URL.revokeObjectURL(pdfUrl); setPdfUrl(null); setNovelView('details') }}><ArrowLeft size={18}/> Back</button>
-            <div className="topic-header-main"><div><h1>{selectedNovel.title}</h1><p>Offline PDF</p></div></div>
+            <div className="topic-header-main"><div><h1>{selectedNovel.title}</h1><p>PDF Reader</p></div></div>
           </div>
           {pdfUrl ? (
             <div className="novel-pdf-wrap">
               <iframe title="Novel PDF" src={pdfUrl} className="novel-pdf-frame" />
-              <div className="novel-pdf-note">Opened from your offline download. Use PDF viewer controls to zoom and navigate pages.</div>
+              <div className="novel-pdf-note">Use PDF viewer controls to zoom and navigate pages.</div>
             </div>
-          ) : <div className="no-result">PDF not available offline.</div>}
+          ) : <div className="no-result">PDF is not available on this device.</div>}
         </div>
       )
     }
@@ -567,22 +541,20 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
           </div>
           <div className="novel-details-card">
             <div className="novel-details-top">
-              {selectedNovel.coverUrl ? <img src={selectedNovel.coverUrl} alt="" className="novel-cover-lg"/> : <div className="novel-cover-lg placeholder"><BookOpen size={36}/></div>}
+              {coverFor(selectedNovel) ? <img src={coverFor(selectedNovel)} alt="" className="novel-cover-lg"/> : <div className="novel-cover-lg placeholder"><BookOpen size={36}/></div>}
               <div className="novel-details-meta">
                 <p className="novel-desc">{selectedNovel.description || 'No description provided.'}</p>
-                <div className="novel-meta-row"><span>{selectedNovel.chapterCount || (selectedNovel.chapters?.length || 0)} chapters</span><span>{formatSize(selectedNovel.downloadSize)}</span><span>{selectedNovel.category}</span></div>
-                <div className="novel-meta-row"><span>Status: {st === 'downloaded' ? 'Offline Ready' : st === 'downloading' ? `Downloading ${downloadState[selectedNovel.id]?.percent || 0}%` : st === 'failed' ? 'Download failed' : 'Not downloaded'}</span><span>Reading: {prog}%</span></div>
-                {st === 'downloading' && <div className="novel-progress-bar"><div style={{ width: `${downloadState[selectedNovel.id]?.percent || 0}%` }} /></div>}
-                {st === 'failed' && <div className="admin-error" role="alert">{downloadState[selectedNovel.id]?.error || 'Download failed.'} <button className="study-inline-retry" onClick={() => void downloadNovel(selectedNovel)}>Retry</button></div>}
+                <div className="novel-meta-row"><span>{selectedNovel.chapterCount || (selectedNovel.chapters?.length || 0)} chapters</span><span>{selectedNovel.category}</span><span>Reading: {prog}%</span></div>
+                {st === 'failed' && <div className="admin-error" role="alert">Could not save this novel. <button className="study-inline-retry" onClick={() => void downloadNovel(selectedNovel)}>Retry</button></div>}
               </div>
             </div>
             <div className="novel-actions-grid">
-              <button className="start-test-btn primary" onClick={() => void downloadNovel(selectedNovel)} disabled={st === 'downloading'}><Download size={16}/> {st === 'downloaded' ? 'Re-download / Update' : 'Download for Offline Reading'}</button>
+              <button className="start-test-btn primary" onClick={() => void downloadNovel(selectedNovel)} disabled={st === 'downloading'}><Download size={16}/> Save to device</button>
               <button className="start-test-btn" onClick={() => void openReader(selectedNovel, false)}><BookMarked size={16}/> Read Novel</button>
               <button className="start-test-btn" onClick={() => void openPdfReader(selectedNovel)} disabled={!selectedNovel.pdfEnabled && !selectedNovel.hasPdf}><FileText size={16}/> Open PDF</button>
               <button className="start-test-btn" onClick={() => void startNovelPractice(selectedNovel)}><PlayCircle size={16}/> Practise Novel Questions</button>
               {prog > 0 && <button className="start-test-btn" onClick={() => void openReader(selectedNovel, true)}>Continue Reading</button>}
-              {st === 'downloaded' && <button className="del-btn" style={{ padding: '10px 14px' }} onClick={() => void removeLocalNovel(selectedNovel.id)}><Trash2 size={16}/> Remove Download</button>}
+              {st === 'downloaded' && <button className="del-btn" style={{ padding: '10px 14px' }} onClick={() => void removeLocalNovel(selectedNovel.id)}><Trash2 size={16}/> Remove saved copy</button>}
             </div>
           </div>
         </div>
@@ -594,17 +566,16 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
         <div className="study-page">
           <div className="study-header topic-header">
             <button className="back-btn" onClick={() => setNovelView('library')}><ArrowLeft size={18}/> Back</button>
-            <div className="topic-header-main"><div><h1>My Downloads</h1><p>Access saved novels offline</p></div></div>
+            <div className="topic-header-main"><div><h1>My Downloads</h1><p>Saved novels</p></div></div>
           </div>
-          <div className="novel-storage"><HardDrive size={16}/> Storage used: {formatSize(storageInfo.usage)} {storageInfo.quota ? `of ${formatSize(storageInfo.quota)}` : ''}</div>
-          {downloadedNovels.length === 0 ? <div className="no-result">No downloaded novels yet.</div> : (
+          {downloadedNovels.length === 0 ? <div className="no-result">No saved novels yet.</div> : (
             <div className="novel-list">
               {downloadedNovels.map(n => (
                 <div key={n.id} className="novel-card">
-                  {n.coverUrl ? <img src={n.coverUrl} alt="" className="novel-cover"/> : <div className="novel-cover placeholder"><BookOpen size={20}/></div>}
+                  {coverFor(n) ? <img src={coverFor(n)} alt="" className="novel-cover"/> : <div className="novel-cover placeholder"><BookOpen size={20}/></div>}
                   <div className="novel-card-body">
                     <h4 className="subject-name">{n.title}</h4>
-                    <div className="subject-meta">{n.author} • {formatSize(n.downloadSize)} • {n.progress?.percent || 0}% completed • <span style={{ color: '#16a34a', fontWeight: 700 }}>Offline Ready</span></div>
+                    <div className="subject-meta">{n.author} • {n.progress?.percent || 0}% completed</div>
                     <div className="novel-card-actions">
                       <button className="study-inline-retry" onClick={() => void openReader(n, true)}>Continue Reading</button>
                       <button className="study-inline-retry" onClick={() => void openPdfReader(n)} disabled={!n.pdfEnabled && !n.hasPdf}>Open PDF</button>
@@ -630,7 +601,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
         </div>
         <div className="study-home-cards" role="group" aria-label="Study sections" style={{ marginBottom: 16 }}>
           <button type="button" className="study-home-card" onClick={() => setStudySection('subjects')}><div className="study-home-card-icon"><BookOpen size={24} /></div><div className="study-home-card-title">Subjects</div><div className="study-home-card-desc">Study by subject, topic or year</div></button>
-          <button type="button" className="study-home-card selected" onClick={() => setStudySection('novels')}><div className="study-home-card-icon"><Library size={24} /></div><div className="study-home-card-title">Novels</div><div className="study-home-card-desc">Download and read novels offline</div></button>
+          <button type="button" className="study-home-card selected" onClick={() => setStudySection('novels')}><div className="study-home-card-icon"><Library size={24} /></div><div className="study-home-card-title">Novels</div><div className="study-home-card-desc">Save and read novels on this device</div></button>
         </div>
         <div className="novel-library-tools">
           <div className="search-wrapper" style={{ flex: 1 }}>
@@ -646,29 +617,27 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
             <button key={t} onClick={() => setNovelCategory(t)} style={{ padding: '8px 16px', borderRadius: 20, border: '1px solid var(--border, #e5e7eb)', background: novelCategory === t ? 'var(--primary, #111827)' : 'var(--bg-card, #fff)', color: novelCategory === t ? '#fff' : 'var(--text-main, #374151)', fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap' }}>{t}</button>
           ))}
         </div>
-        {novelsError && <p className="admin-error" role="alert">{novelsError} — downloaded novels remain available below.</p>}
+        {novelsError && <p className="admin-error" role="alert">{novelsError}</p>}
         {novelsLoading && <div className="study-loading">Loading novels...</div>}
         {!novelsLoading && filteredNovels.length === 0 ? <div className="no-result">No novels available{novelCategory !== 'ALL' ? ` for ${novelCategory}` : ''}.</div> : (
           <div className="novel-list">
             {filteredNovels.map(n => {
-              const st = downloadStatusFor(n.id); const ds = downloadState[n.id]
+              const st = downloadStatusFor(n.id)
               return (
                 <div key={n.id} className="novel-card">
-                  {n.coverUrl ? <img src={n.coverUrl} alt="" className="novel-cover"/> : <div className="novel-cover placeholder"><BookOpen size={20}/></div>}
+                  {coverFor(n) ? <img src={coverFor(n)} alt="" className="novel-cover"/> : <div className="novel-cover placeholder"><BookOpen size={20}/></div>}
                   <div className="novel-card-body">
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
                       <div>
                         <h4 className="subject-name">{n.title}</h4>
-                        <div className="subject-meta">{n.author} • {n.category} • {n.chapterCount ?? (n.chapters?.length || 0)} chapters • {formatSize(n.downloadSize)}</div>
+                        <div className="subject-meta">{n.author} • {n.category} • {n.chapterCount ?? (n.chapters?.length || 0)} chapters</div>
                       </div>
-                      <span className={`novel-status ${st}`}>{st === 'downloaded' ? 'Offline Ready' : st === 'downloading' ? `${ds?.percent || 0}%` : st === 'failed' ? 'Failed' : 'Not downloaded'}</span>
                     </div>
                     {n.description && <p className="novel-desc small">{n.description}</p>}
-                    {st === 'downloading' && <div className="novel-progress-bar"><div style={{ width: `${ds?.percent || 0}%` }} /></div>}
-                    {st === 'failed' && <div className="admin-error" role="alert" style={{ margin: '6px 0' }}>{ds?.error || 'Download failed.'}</div>}
+                    {st === 'failed' && <div className="admin-error" role="alert" style={{ margin: '6px 0' }}>Could not save this novel.</div>}
                     <div className="novel-card-actions">
                       <button className="study-inline-retry" onClick={() => void openNovelDetails(n.id)}>Details</button>
-                      {st !== 'downloaded' && <button className="study-inline-retry" onClick={() => void downloadNovel(n)} disabled={st === 'downloading'}><Download size={14}/> {st === 'failed' ? 'Retry' : 'Download'}</button>}
+                      {st !== 'downloaded' && <button className="study-inline-retry" onClick={() => void downloadNovel(n)} disabled={st === 'downloading'}><Download size={14}/> Save</button>}
                       {st === 'downloaded' && <>
                         <button className="study-inline-retry" onClick={async () => { const local = await getDownloadedNovel(n.id); if (local) void openReader(local, false); else void openNovelDetails(n.id) }}>Read</button>
                         <button className="study-inline-retry" onClick={async () => { const local = await getDownloadedNovel(n.id) || n; void openPdfReader(local as any) }} disabled={!n.pdfEnabled && !n.hasPdf}>Open PDF</button>
@@ -682,7 +651,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
             })}
           </div>
         )}
-        <div className="study-tip">Downloaded novels, chapters, permitted PDFs, and practice questions are saved on this device for offline use. Progress saves locally and syncs when you are online.</div>
+        <div className="study-tip">Your reading progress is saved automatically.</div>
       </div>
     )
   }
@@ -694,7 +663,6 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
     const topicItems = availableTopicsFor(subject.name)
     const yearItems = availableYearsFor(subject.name)
     const total = countForSubject(subject.name)
-    const offlineCount = offlineCounts[subject.name] || 0
 
     if (step === 'modes') {
       return (
@@ -705,18 +673,6 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
               <div className="subject-icon large" style={{background: `${subject.color}20`, color: subject.color}}><Icon size={24} /></div>
               <div><h1>{subject.name}</h1><p>{examType} • {topicItems.length} Topics • {yearItems.length} Years • {total} Questions</p></div>
             </div>
-          </div>
-          <div className="study-offline-panel">
-            <div className="study-offline-copy">
-              <div className="study-mode-icon" style={{background: `${subject.color}20`, color: subject.color}}><Download size={20} /></div>
-              <div>
-                <div className="study-mode-title">{offlineCount ? `${offlineCount} question${offlineCount === 1 ? '' : 's'} saved offline` : 'Not saved for offline yet'}</div>
-                <div className="study-mode-desc">{navigator.onLine ? 'Download this subject once to study without internet.' : 'Offline mode: only saved questions are available.'}</div>
-              </div>
-            </div>
-            <button type="button" className="study-inline-retry" onClick={() => void downloadStudySubject(subject.name)} disabled={!navigator.onLine || downloadingSubject === subject.name}>
-              {downloadingSubject === subject.name ? 'Downloading...' : offlineCount ? 'Update offline copy' : 'Download for offline'}
-            </button>
           </div>
           {catalogError && <p className="admin-error" role="alert" style={{marginBottom:12}}>{catalogError} <button type="button" className="study-inline-retry" onClick={() => setCatalogRetry(retry => retry + 1)}>Retry</button></p>}
           {catalogLoading ? <div className="study-loading">Loading study options...</div> : (
@@ -748,7 +704,6 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
               <div><h1>{subject.name} — Years</h1><p>{examType} • Select a year to practice questions from that year</p></div>
             </div>
           </div>
-      {!navigator.onLine && <p className="study-offline-note">Offline mode — showing saved study material.</p>}
       {catalogError && <p className="admin-error" role="alert" style={{marginBottom:12}}>{catalogError}</p>}
           {catalogLoading ? <div className="study-loading">Loading years...</div> : yearItems.length === 0 ? (<div className="no-result">No years available for {subject.name} ({examType}) yet.</div>) : (
             <div className="topic-list">
@@ -811,7 +766,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
         <button type="button" className="study-home-card" onClick={() => setStudySection('novels')}>
           <div className="study-home-card-icon"><Library size={28} /></div>
           <div className="study-home-card-title">Novels</div>
-          <div className="study-home-card-desc">Download and read novels offline</div>
+          <div className="study-home-card-desc">Save and read novels on this device</div>
         </button>
       </div>
 
@@ -844,7 +799,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
                 <div className="subject-icon" style={{background: `${subject.color}18`, color: subject.color}}><Icon size={20} /></div>
                 <div className="subject-info">
                   <h4 className="subject-name">{subject.name}</h4>
-                  <div className="subject-meta">{subject.dept} • {tcount} Topics • {ycount} Years • {qcount}Q{offlineCounts[subject.name] ? ` • ${offlineCounts[subject.name]} offline` : ''}</div>
+                  <div className="subject-meta">{subject.dept} • {tcount} Topics • {ycount} Years • {qcount}Q</div>
                 </div>
               </div>
               <span className="subject-action"><ChevronRight size={20} /></span>
@@ -856,7 +811,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
       {filteredSubjects.length === 0 && (<div className="no-result">No subject found for "{searchQuery}" in {activeDept}</div>)}
 
       <div className="study-tip">
-        💡 <b>How it works:</b> Choose a subject, then pick <b>Study by Topic</b> or <b>Study by Year</b>. Questions come from Study Management and match your selection.
+        <Lightbulb size={15} /> <b>How it works:</b> Choose a subject, then pick <b>Study by Topic</b> or <b>Study by Year</b>. Questions come from Study Management and match your selection.
       </div>
     </div>
   )

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, CalendarDays, Check, Clock3 } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, Clock3, Eye, EyeOff } from 'lucide-react'
 import './Auth.css'
 import { useAuth } from '../context/AuthContext'
 import { SUBSCRIPTIONS_ENABLED } from '../featureFlags'
@@ -21,6 +21,8 @@ export default function Register({
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -77,11 +79,21 @@ export default function Register({
               </div>
               <div className="input-group">
                 <label htmlFor="register-password">Password</label>
-                <input id="register-password" className="auth-input" value={password} onChange={event => setPassword(event.target.value)} placeholder="Create a password" type="password" autoComplete="new-password" required />
+                <div className="auth-password-input-wrap">
+                  <input id="register-password" className="auth-input" value={password} onChange={event => setPassword(event.target.value)} placeholder="Create a password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required />
+                  <button type="button" className="auth-password-toggle" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
               </div>
               <div className="input-group">
                 <label htmlFor="register-confirm-password">Confirm Password</label>
-                <input id="register-confirm-password" className="auth-input" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Enter your password again" type="password" autoComplete="new-password" required />
+                <div className="auth-password-input-wrap">
+                  <input id="register-confirm-password" className="auth-input" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Enter your password again" type={showConfirmPassword ? 'text' : 'password'} autoComplete="new-password" required />
+                  <button type="button" className="auth-password-toggle" onClick={() => setShowConfirmPassword(value => !value)} aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}>
+                    {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
               </div>
             </div>
 

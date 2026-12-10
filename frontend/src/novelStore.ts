@@ -4,6 +4,7 @@ const DB_NAME = 'examcore-novels'
 const DB_VERSION = 1
 
 type PendingAttempt = { clientAttemptId: string; novelId: number; score: number; total: number; answers: any; completedAt: string }
+type PendingProgress = NovelProgress & { novelId: number; updatedAt?: number; syncStatus?: string }
 
 function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -87,10 +88,32 @@ export async function removeDownloadedNovel(id: number) {
 }
 
 export async function saveProgressLocal(novelId: number, progress: NovelProgress) {
-  const db = await openDB(); await new Promise<void>((res, rej)=>{ const t=db.transaction('progress','readwrite'); t.objectStore('progress').put({ novelId, ...progress, updatedAt: Date.now() }); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error) })
+  const db = await openDB(); await new Promise<void>((res, rej)=>{ const t=db.transaction('progress','readwrite'); t.objectStore('progress').put({ novelId, ...progress, updatedAt: Date.now(), syncStatus: 'pending' }); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error) })
 }
 export async function getProgressLocal(novelId: number): Promise<NovelProgress | null> {
   const db = await openDB(); return new Promise((res, rej)=>{ const t=db.transaction('progress','readonly'); const r=t.objectStore('progress').get(novelId); r.onsuccess=()=>res(r.result||null); r.onerror=()=>rej(r.error) })
+}
+export async function getPendingProgress(): Promise<PendingProgress[]> {
+  const db = await openDB()
+  return new Promise((res, rej) => {
+    const t = db.transaction('progress', 'readonly')
+    const r = t.objectStore('progress').getAll()
+    r.onsuccess = () => res((r.result || []).filter((row: PendingProgress) => row.syncStatus !== 'synced'))
+    r.onerror = () => rej(r.error)
+  })
+}
+export async function markProgressSynced(novelId: number, updatedAt: number | undefined): Promise<void> {
+  const db = await openDB()
+  await new Promise<void>((res, rej) => {
+    const t = db.transaction('progress', 'readwrite')
+    const store = t.objectStore('progress')
+    const r = store.get(novelId)
+    r.onsuccess = () => {
+      if (r.result && r.result.updatedAt === updatedAt) store.put({ ...r.result, syncStatus: 'synced' })
+    }
+    t.oncomplete = () => res()
+    t.onerror = () => rej(t.error)
+  })
 }
 
 export async function queueNovelAttempt(a: PendingAttempt) {

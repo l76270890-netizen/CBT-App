@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type ChangeEvent } from "react";
-import { Activity, ArrowRight, BookOpen, Download, FileSpreadsheet, GraduationCap, ImagePlus, LayoutDashboard, Pencil, Search, Trash2, Upload, UsersRound } from "lucide-react";
+import { Activity, ArrowRight, BookOpen, ChevronDown, ChevronUp, Download, FileSpreadsheet, GraduationCap, HelpCircle, ImagePlus, LayoutDashboard, Pencil, Search, Trash2, Upload, UsersRound } from "lucide-react";
 import "./AdminDashboard.css";
 import { apiRequest, asArray, uploadQuestionImage } from "../api";
 import { API_URL } from "../config";
@@ -1338,8 +1338,8 @@ export default function AdminDashboard({ setActivePage }: { setActivePage: (p:st
         <>
         <div className="admin-view-heading admin-exams-heading"><div><p className="admin-eyebrow">SCHOOL WORKSPACE</p><h2>Exams</h2><p>Create exams, manage subjects, and add questions.</p></div></div>
         <div className="admin-tabs">
-          <button className={examTab==="exams"?"active":""} onClick={()=>setExamTab("exams")}>📚 Exam setup</button>
-          <button className={examTab==="questions"?"active":""} onClick={()=>setExamTab("questions")}>❓ Questions</button>
+          <button className={examTab==="exams"?"active":""} onClick={()=>setExamTab("exams")}><BookOpen size={14} /> Exam setup</button>
+          <button className={examTab==="questions"?"active":""} onClick={()=>setExamTab("questions")}><HelpCircle size={14} /> Questions</button>
         </div>
       {examTab==="exams"? (
         <>
@@ -1392,9 +1392,9 @@ export default function AdminDashboard({ setActivePage }: { setActivePage: (p:st
               <div style={{display:'flex', justifyContent:'space-between', width:'100%'}}>
                 <div className="exam-info"><b style={{color:'#fff'}}>{ex.title}</b><div className="exam-meta"><span className="badge">{ex.examType}</span><span style={{color:'#888'}}>{ex.duration}min • {ex.subjects?.length} subjects · {ex.totalQuestions ?? "—"} questions</span>{ex.examDate && <span style={{color:'#a5b4fc'}}>Scheduled: {formatExamDate(ex.examDate)}</span>}</div></div>
                 <div style={{display:'flex', gap:6}}>
-                  <button className="admin-btn sm" onClick={()=>setExpandedExam(expandedExam===ex.id? null : ex.id)}>{expandedExam===ex.id? '▲' : '▼'}</button>
-                  <button className="admin-btn sm" onClick={()=>startEdit(ex)}>✏️</button>
-                  <button className="del-btn" onClick={async()=>{ if(confirm("Delete exam?")){ try { await apiRequest(`/api/admin/exam/${encodeURIComponent(ex.id)}`, {method:'DELETE'}); await fetchExams(); } catch(error) { setMsg(error instanceof Error ? error.message : "Could not delete exam."); } } }}>🗑️</button>
+                  <button className="admin-btn sm" onClick={()=>setExpandedExam(expandedExam===ex.id? null : ex.id)} aria-label={expandedExam===ex.id? 'Collapse exam' : 'Expand exam'}>{expandedExam===ex.id? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>
+                  <button className="admin-btn sm" onClick={()=>startEdit(ex)} aria-label="Edit exam"><Pencil size={14}/></button>
+                  <button className="del-btn" onClick={async()=>{ if(confirm("Delete exam?")){ try { await apiRequest(`/api/admin/exam/${encodeURIComponent(ex.id)}`, {method:'DELETE'}); await fetchExams(); } catch(error) { setMsg(error instanceof Error ? error.message : "Could not delete exam."); } } }}> <Trash2 size={14}/></button>
                 </div>
               </div>
               {expandedExam===ex.id && (

@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { API_URL as API, SCHOOL_ID } from '../config'
 import { apiRequest } from '../api';
-import { syncAllQuestions } from '../offline/sync';
+import { runBackgroundSync } from '../offline/autosync';
+import { syncPendingAttempts } from '../offline/sync';
 import { DEV_USER, enterDevMode as armDevMode, exitDevMode as disarmDevMode, isDevUser } from '../devMode';
 
 const AuthContext = createContext<any>(null)
@@ -25,16 +26,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(interval)
   }, [user?.user_id])
 
-  // Automatically synchronise the full examination question bank whenever the
-  // signed-in user is online: on app load, after login, and when connectivity
-  // returns. syncAllQuestions is idempotent and incremental, so this is safe to
-  // call repeatedly.
+  // Keep authenticated exam and study resources current in the background:
+  // CBT question bank + all Study Questions + exam catalogue. Also runs on
+  // reconnect, foreground return, and Background Sync wake-ups (see
+  // offline/autosync.ts, started from main.tsx).
   useEffect(() => {
     if (!user?.user_id || isDevUser(user)) return
-    const run = () => { void syncAllQuestions() }
-    run()
-    window.addEventListener('online', run)
-    return () => window.removeEventListener('online', run)
+    void runBackgroundSync({ force: true })
+    void syncPendingAttempts()
   }, [user?.user_id])
 
   const login = async (email: string, password: string) => {
@@ -43,11 +42,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await apiRequest<any>("/api/login", { method: "POST", body: JSON.stringify({ email, password }) })
       localStorage.setItem('cbt_user', JSON.stringify(data))
       setUser(data)
-      // Trigger complete initial synchronization after successful login
-      await syncAllQuestions()
+      void runBackgroundSync({ force: true })
+      void syncPendingAttempts()
       return { success: true, data }
     } catch (err: any) {
-      return { success: false, message: err.message }
+      return { success: false, message: err instanceof TypeError ? 'Could not sign in.' : err.message }
     } finally {
       setLoading(false)
     }

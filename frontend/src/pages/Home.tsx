@@ -284,8 +284,8 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
             <h2>Build Exam Confidence,<br />One Question at a Time</h2>
             <p className="hero-description">Choose a subject, set your pace, and learn from every answer.</p>
             <div className="hero-actions">
-              <button type="button" onClick={() => setActivePage('exams')} className="hero-btn">
-                Browse practice paths
+              <button type="button" onClick={() => setActivePage('practiceHistory')} className="hero-btn">
+                View History
                 <ArrowRight size={15} />
               </button>
              

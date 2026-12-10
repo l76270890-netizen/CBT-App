@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowLeft, KeyRound, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react'
 import { apiRequest } from '../api'
 import { SCHOOL_ID } from '../config'
 import { useAuth } from '../context/AuthContext'
@@ -23,6 +23,7 @@ export default function Activation({ setActivePage }: { setActivePage: (page: st
   const [isNewAccount, setIsNewAccount] = useState(false)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isResending, setIsResending] = useState(false)
@@ -170,17 +171,22 @@ export default function Activation({ setActivePage }: { setActivePage: (page: st
                 </div>
                 <div className="input-group">
                   <label htmlFor="activation-password">Create Password</label>
-                  <input
-                    id="activation-password"
-                    className="auth-input"
-                    value={password}
-                    onChange={event => setPassword(event.target.value)}
-                    placeholder="At least 8 characters"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                  />
+                  <div className="auth-password-input-wrap">
+                    <input
+                      id="activation-password"
+                      className="auth-input"
+                      value={password}
+                      onChange={event => setPassword(event.target.value)}
+                      placeholder="At least 8 characters"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      minLength={8}
+                      required
+                    />
+                    <button type="button" className="auth-password-toggle" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
                 </div>
               </>
             )}

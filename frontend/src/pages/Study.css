@@ -146,12 +146,6 @@
 .novel-desc { font-size: 13px; color: var(--text-secondary, #8f9091); margin: 6px 0; line-height: 1.45; }
 .novel-desc.small { margin: 4px 0 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .novel-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.novel-status { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px; white-space: nowrap; background: var(--bg-raised, #2a2a2a); color: var(--text-secondary, #9ca3af); }
-.novel-status.downloaded { background: rgba(22,163,74,.15); color: #16a34a; }
-.novel-status.downloading { background: rgba(29,75,227,.15); color: #3b82f6; }
-.novel-status.failed { background: rgba(239,68,68,.15); color: #ef4444; }
-.novel-progress-bar { height: 8px; background: var(--bg-raised, #2a2a2a); border-radius: 999px; overflow: hidden; margin: 8px 0; }
-.novel-progress-bar > div { height: 100%; background: var(--primary, #1d4be3); border-radius: 999px; }
 .novel-details-card { background: var(--bg-card, #1e1e1e); border: 1px solid var(--border, #2a2a2a); border-radius: 16px; padding: 16px; }
 .novel-details-top { display: flex; gap: 16px; align-items: flex-start; }
 .novel-cover-lg { width: 140px; height: 190px; border-radius: 12px; object-fit: cover; background: #2a2a2a; flex-shrink: 0; }
@@ -159,7 +153,6 @@
 .novel-meta-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--text-secondary, #9ca3af); margin: 8px 0; }
 .novel-actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 16px; }
 .novel-actions-grid .start-test-btn { justify-content: center; width: 100%; }
-.novel-storage { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary, #9ca3af); margin-bottom: 12px; padding: 8px 12px; background: var(--bg-card, #1e1e1e); border: 1px solid var(--border, #2a2a2a); border-radius: 10px; }
 .novel-reader-layout { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; }
 .novel-chapter-list { background: var(--bg-card, #1e1e1e); border: 1px solid var(--border, #2a2a2a); border-radius: 14px; padding: 10px; max-height: 70vh; overflow: auto; }
 .novel-chapter-list-title { font-weight: 700; font-size: 13px; margin: 4px 6px 8px; color: var(--text-main, #fff); display:flex; gap:6px; align-items:center; }
@@ -191,7 +184,7 @@
 [data-theme="light"] .study-home-card.selected { background: #EEF4FF !important; border-color: var(--primary) !important; }
 [data-theme="light"] .study-home-card-title { color: var(--text-main) !important; }
 [data-theme="light"] .study-home-card-desc { color: var(--text-secondary) !important; }
-[data-theme="light"] .novel-card, [data-theme="light"] .novel-details-card, [data-theme="light"] .novel-reader-content, [data-theme="light"] .novel-chapter-list, [data-theme="light"] .novel-pdf-wrap, [data-theme="light"] .novel-storage { background: #FFFFFF !important; border-color: #E6EEFA !important; }
+[data-theme="light"] .novel-card, [data-theme="light"] .novel-details-card, [data-theme="light"] .novel-reader-content, [data-theme="light"] .novel-chapter-list, [data-theme="light"] .novel-pdf-wrap { background: #FFFFFF !important; border-color: #E6EEFA !important; }
 [data-theme="light"] .novel-chapter-item:hover { background: #F1F5FF !important; }
 [data-theme="light"] .novel-reader-controls button { background: #F1F5FF !important; border-color: #E6EEFA !important; color: #0F172A !important; }
 
@@ -201,10 +194,6 @@
   border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
 }
 .study-offline-copy { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.study-offline-note {
-  color: #9db1ff; background: rgba(59, 130, 246, .1); border: 1px solid rgba(59, 130, 246, .3);
-  padding: 10px 12px; border-radius: 12px; font-size: 12px; margin: 8px 0 12px;
-}
 @media (max-width: 640px) {
   .study-offline-panel { flex-direction: column; align-items: stretch; }
 }

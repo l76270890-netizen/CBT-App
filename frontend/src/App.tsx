@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { WifiOff } from 'lucide-react'
 
 import Home from './pages/Home'
 import Exams from './pages/Exams'
@@ -16,6 +15,7 @@ import AdminDashboard from './pages/AdminDashboard'
 import GeneralKnowledge from './pages/GeneralKnowledge'
 import LandingMobile from './pages/LandingMobile'
 import Login from './pages/Login'
+import ForgotPassword from './pages/ForgotPassword'
 import Register from './pages/Register'
 import Payment from './pages/Payment'
 import type { CheckoutDetails } from './pages/Register'
@@ -24,7 +24,6 @@ import PaymentReceived from './pages/PaymentReceived'
 import Renew from './pages/Renew'
 import SubscriptionExpired from './pages/SubscriptionExpired'
 import SubscriptionBanner from './components/SubscriptionBanner'
-import SyncStatus from './components/SyncStatus'
 import type { TestConfigType } from './types'
 import { SUBSCRIPTIONS_ENABLED } from './featureFlags'
 import { AuthProvider } from './context/AuthContext'
@@ -35,6 +34,7 @@ import './App.css'
 const APP_PAGES = new Set([
   'landing', 'login', 'register', 'payment', 'paymentReceived', 'activation', 'renew',
   'subscriptionExpired', 'home', 'exams', 'subjects', 'testConfig', 'test', 'result',
+  'forgotPassword',
   'review', 'classroom', 'account', 'practiceHistory', 'generalKnowledge', 'admin',
 ])
 
@@ -54,6 +54,10 @@ function AppShell() {
   const isAdminApp = import.meta.env.VITE_APP_MODE === 'admin'
   const [initialAppState] = useState(() => {
     if (isAdminApp) return { page: 'admin', selectedExam: null, testConfig: null }
+    const path = window.location.pathname.replace(/\/+$/, '') || '/'
+    if (path === '/reset-password' || path === '/forgot-password') {
+      return { page: 'forgotPassword', selectedExam: null, testConfig: null }
+    }
     try {
       const saved = JSON.parse(localStorage.getItem('examcore:app-state') || 'null')
       if (saved && APP_PAGES.has(saved.page)) return saved
@@ -66,7 +70,6 @@ function AppShell() {
   })
   const [page, setPage] = useState<string>(initialAppState.page)
   const [checkingAuth, setCheckingAuth] = useState(true)
-  const [online, setOnline] = useState(() => typeof navigator === 'undefined' ? true : navigator.onLine)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [homeSearchQuery, setHomeSearchQuery] = useState('')
   const [checkoutDetails, setCheckoutDetails] = useState<CheckoutDetails | null>(null)
@@ -126,16 +129,6 @@ function AppShell() {
     setCheckingAuth(false)
   }, [isAdminApp, initialAppState])
 
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine)
-    window.addEventListener('online', update)
-    window.addEventListener('offline', update)
-    return () => {
-      window.removeEventListener('online', update)
-      window.removeEventListener('offline', update)
-    }
-  }, [])
-
   const { blocked, clearBlocked } = useSubscription()
 
   // A successful renewal/activation restores access without a reload.
@@ -153,7 +146,7 @@ function AppShell() {
     setPage(destination)
   }
 
-  const hideNavbarPages = ['landing', 'login', 'register', 'payment', 'paymentReceived', 'activation', 'renew', 'subscriptionExpired', 'subjects', 'testConfig', 'test', 'result', 'review', 'admin', 'generalKnowledge']
+  const hideNavbarPages = ['landing', 'login', 'register', 'payment', 'paymentReceived', 'activation', 'renew', 'subscriptionExpired', 'subjects', 'testConfig', 'test', 'result', 'review', 'admin', 'generalKnowledge', 'forgotPassword']
   const AdminAny = AdminDashboard as any
 
 // The backend answers 403 once the subscription lapses. Until it is renewed,
@@ -191,13 +184,13 @@ function AppShell() {
 
       <main className={`app-main${showNavbar ? ' app-main-sidebar' : ''}${page === 'testConfig' ? ' app-main-setup' : ''}${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
         {showNavbar && SUBSCRIPTIONS_ENABLED && <SubscriptionBanner onRenew={() => navigateTo('renew')} />}
-        {!isAdminApp && <SyncStatus />}
         {SUBSCRIPTIONS_ENABLED && effectivePage === 'subscriptionExpired' && <SubscriptionExpired setActivePage={navigateTo} />}
         {SUBSCRIPTIONS_ENABLED && effectivePage === 'renew' && <Renew setActivePage={navigateTo} />}
         {!showBlocked && (
           <>
             {page === 'landing' && <LandingMobile setActivePage={navigateTo} />}
           {page === 'login' && <Login setActivePage={navigateTo} />}
+          {page === 'forgotPassword' && <ForgotPassword setActivePage={navigateTo} />}
           {['register', 'payment'].includes(page) && (
             <Register
               setActivePage={navigateTo}
@@ -220,15 +213,7 @@ function AppShell() {
           {page === 'account' && <Account setActivePage={navigateTo} />}
           {page === 'practiceHistory' && <PracticeHistory setActivePage={navigateTo} />}
           {page === 'generalKnowledge' && <GeneralKnowledge setActivePage={navigateTo} setTestConfig={setTestConfig} examId={testConfig.examId || testConfig.customExamId} />}
-            {page === 'admin' && (online ? <AdminAny setActivePage={navigateTo} /> : (
-              <div style={{ minHeight: '70vh', display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
-                <div style={{ maxWidth: 440, padding: 28, borderRadius: 16, border: '1px solid var(--border, #2a3242)', background: 'var(--bg-raised, #111827)' }}>
-                  <WifiOff size={34} style={{ margin: '0 auto 12px', color: 'var(--danger, #ef4444)' }} />
-                  <h2 style={{ margin: '0 0 8px' }}>Internet connection required</h2>
-                  <p style={{ margin: 0, color: 'var(--text-secondary, #9ca3af)' }}>Please reconnect to access the Admin Dashboard.</p>
-                </div>
-              </div>
-            ))}
+            {page === 'admin' && <AdminAny setActivePage={navigateTo} />}
           </>
         )}
       </main>

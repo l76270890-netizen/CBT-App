@@ -5,12 +5,12 @@ import './PracticeHistory.css'
 import { apiRequest, asArray } from '../api'
 import { offlineDb } from '../offline/db'
 
-type HistoryItem = { id: string; title: string; date: string; score: number; total: number; duration: string; status: string; mode?: string; subject?: string; local?: boolean }
+type HistoryItem = { id: string; title: string; date: string; score: number; total: number; duration: string; status: string; mode?: string; subject?: string; clientAttemptId?: string; local?: boolean }
 
 function localHistoryRows(): Promise<HistoryItem[]> {
-  return offlineDb.attempts.toArray().then(rows => rows.map(row => ({
+  return offlineDb.attempts.toArray().then(rows => rows.filter(row => row.mode !== 'study').map(row => ({
     id: `local-${row.id}`,
-    title: row.examTitle || row.subject || 'Offline exam',
+    title: row.examTitle || row.subject || 'Exam',
     date: row.completedAt,
     score: row.score,
     total: row.total,
@@ -18,8 +18,15 @@ function localHistoryRows(): Promise<HistoryItem[]> {
     status: row.total > 0 && row.score / row.total >= 0.5 ? 'Passed' : 'Failed',
     mode: row.mode,
     subject: row.subject,
+    clientAttemptId: row.clientAttemptId,
     local: true,
   })))
+}
+
+function mergeHistory(remote: HistoryItem[], local: HistoryItem[]): HistoryItem[] {
+  const remoteAttemptIds = new Set(remote.map(item => item.clientAttemptId).filter(Boolean))
+  return [...remote, ...local.filter(item => !item.clientAttemptId || !remoteAttemptIds.has(item.clientAttemptId))]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 }
 
 export default function PracticeHistory({ setActivePage }: any) {
@@ -41,28 +48,23 @@ export default function PracticeHistory({ setActivePage }: any) {
         const data = asArray<HistoryItem>(payload)
         const onlyExams = data.filter(h => h.mode !== 'study').map(item => ({
           ...item,
+          id: String(item.id),
           status: item.status === 'Passed' || item.status === 'Failed'
             ? item.status
             : (item.total > 0 && item.score / item.total >= 0.5 ? 'Passed' : 'Failed'),
         }))
-        setHistory(onlyExams)
-      } catch (error) {
+        setHistory(mergeHistory(onlyExams, await localHistoryRows()))
+      } catch {
         if (cancelled) return
-        let local: HistoryItem[] = []
-        try { local = await localHistoryRows() } catch {}
-        if (local.length) {
-          setHistory(local)
-          setHistoryError('You are offline. Showing results saved on this device.')
-        } else {
-          setHistoryError(error instanceof Error ? error.message : 'Could not load exam history.')
-        }
+        try { setHistory(await localHistoryRows()) } catch { setHistory([]) }
+        setHistoryError('Could not load exam history.')
       } finally {
         if (!cancelled) setLoading(false)
       }
     }
     void load()
     return () => { cancelled = true }
-  }, [user])
+  }, [user?.user_id])
 
   const filtered = useMemo(() => filter==='all'? history : history.filter(h=>h.status===filter), [history, filter])
 
@@ -82,22 +84,22 @@ export default function PracticeHistory({ setActivePage }: any) {
         return
       }
       await apiRequest(`/api/history/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      const item = history.find(row => row.id === id)
+      if (item?.clientAttemptId) {
+        await offlineDb.attempts.where('clientAttemptId').equals(item.clientAttemptId).delete()
+      }
       setHistory(prev=>prev.filter(h=>h.id!==id))
-    } catch (error) { setHistoryError(error instanceof Error ? error.message : 'Could not delete history.') }
+    } catch { setHistoryError('Could not delete exam history.') }
   }
 
   const handleClear = async () => {
     if(!confirm("Clear all history? Only exams will be cleared. Study is never saved.")) return
     try {
       await apiRequest(`/api/history/clear/${encodeURIComponent(user.user_id)}`, { method: 'DELETE' })
+      await offlineDb.attempts.clear()
       setHistory([])
-    } catch (error) {
-      try {
-        await offlineDb.attempts.clear()
-        setHistory([])
-        return
-      } catch {}
-      setHistoryError(error instanceof Error ? error.message : 'Could not clear history.')
+    } catch {
+      setHistoryError('Could not clear exam history.')
     }
   }
 

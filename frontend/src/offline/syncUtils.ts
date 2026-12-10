@@ -2,6 +2,8 @@
 // Kept separate from Dexie so they can be unit-tested in Node.
 
 export type SyncState = {
+  /** Authenticated account that owns this incremental watermark. */
+  ownerId?: string;
   /** ISO timestamp of the last successful sync (incremental watermark). */
   since?: string;
   /** Total questions the server reported at last sync. */
@@ -11,6 +13,18 @@ export type SyncState = {
   /** Epoch ms of the last successful sync. */
   syncedAt?: number;
 };
+
+export function syncSinceForOwner(state: SyncState, ownerId?: string): string | undefined {
+  return ownerId && state.ownerId === ownerId ? state.since : undefined;
+}
+
+export function hasCompleteQuestionManifest(
+  manifestIds: number[],
+  total: number,
+  localIds: Set<string>,
+): boolean {
+  return manifestIds.length === total && manifestIds.every((id) => localIds.has(String(id)));
+}
 
 /** Restore a saved countdown using only local timestamps, including an expired zero. */
 export function restoreRemainingSeconds(

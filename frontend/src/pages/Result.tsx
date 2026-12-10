@@ -1,70 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, Clock3, Layers3, X } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
 import './Result.css'
-import { apiRequest } from '../api'
 import { toAnswerIndex } from '../answerUtils'
 
 type Props = { setActivePage: (page: string) => void; setTestConfig?: (config: any) => void }
 
 export default function Result({ setActivePage, setTestConfig }: Props) {
-  const [result, setResult] = useState<any>(null)
-  const [saved, setSaved] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [saveError, setSaveError] = useState('')
-  const [offlineQueued, setOfflineQueued] = useState(false)
-  const [activeSubject, setActiveSubject] = useState('')
-  const savingKey = useRef<string | null>(null)
-  const { user } = useAuth()
-
-  const saveToBackend = async (res: any, key: string) => {
-    if (savingKey.current === key) return
-    savingKey.current = key
-    setSaving(true)
-    setSaveError('')
+  const [result] = useState<any>(() => {
     try {
-      await apiRequest('/api/save-result', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: res.examTitle || res.title || res.subject || 'Exam',
-          score: res.score,
-          total: res.total,
-          duration: res.duration || '0m',
-          status: (res.score / res.total) >= 0.5 ? 'Passed' : 'Failed',
-          mode: res.mode || 'exam',
-          examType: res.examType || 'GENERAL',
-          clientAttemptId: res.clientAttemptId || `cbt-${res.id}`,
-        })
-      })
-      sessionStorage.setItem(key, 'true')
-      setSaved(true)
-    } catch (error: unknown) {
-      setSaveError(error instanceof Error ? error.message : 'Could not save this exam. Please retry.')
-      savingKey.current = null
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  useEffect(() => {
-    const data = localStorage.getItem('lastTestResult')
-    if (!data) return
-    try {
-      const parsed = JSON.parse(data)
-      setResult(parsed)
-      if (parsed.mode === 'study') return
-      if (!user?.user_id) {
-        setSaveError('Sign in again to save this exam to your history.')
-        return
-      }
-      const key = `historySaved:${user.user_id}:${parsed.id}`
-      if (sessionStorage.getItem(key)) { setSaved(true); return }
-      if (!navigator.onLine) { setOfflineQueued(true); return }
-      void saveToBackend(parsed, key)
+      const data = localStorage.getItem('lastTestResult')
+      return data ? JSON.parse(data) : null
     } catch {
-      setSaveError('This exam result could not be read. Please retake the exam to save it.')
+      return null
     }
-  }, [user?.user_id])
+  })
+  const [activeSubject, setActiveSubject] = useState('')
 
   useEffect(() => {
     if (!result) return
@@ -73,11 +23,6 @@ export default function Result({ setActivePage, setTestConfig }: Props) {
   }, [result, activeSubject])
 
   if (!result) return <div className="result-page"><div className="loader"></div></div>
-  const score = Number(result.score) || 0
-  const total = Number(result.total) || 0
-  const percentage = total > 0 ? Math.round((score / total) * 100) : 0
-  const passed = percentage >= 50
-  const wrong = Math.max(0, total - score)
   const subjectResults = new Map<string, { total: number; correct: number }>()
 
   if (Array.isArray(result.questions)) {
@@ -159,16 +104,6 @@ const selectedSubjectWrong = Math.max(0, selectedSubjectTotal - selectedSubjectS
   <p>{selectedSubjectPassed ? 'You passed this attempt.' : 'Review your answers and try again.'}</p>
 </div>
         </section>
-
-        <p className="result-subtitle">
-          {saved ? 'Saved to History' : offlineQueued ? 'Saved on this device; will sync when online' : saving ? 'Saving to History…' : ''}
-        </p>
-        {saveError && (
-          <p role="alert" className="result-save-error">
-            History save failed: {saveError}{' '}
-            <button type="button" onClick={() => user?.user_id && result && void saveToBackend(result, `historySaved:${user.user_id}:${result.id}`)}>Retry</button>
-          </p>
-        )}
 
 <div className="result-stats">
   <div className="stat-card correct">

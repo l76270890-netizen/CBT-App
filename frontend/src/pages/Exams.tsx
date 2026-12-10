@@ -56,7 +56,7 @@ export default function Exams({ setActivePage, setSelectedExam, setTestConfig }:
           totalQuestions: exam.totalQuestions,
           cachedAt: Date.now(),
         }))).catch(() => {})
-      } catch (loadError) {
+      } catch {
         try {
           const cached = await loadCachedExams()
           if (cached.length) {
@@ -69,11 +69,11 @@ export default function Exams({ setActivePage, setSelectedExam, setTestConfig }:
               duration: exam.duration,
               totalQuestions: exam.totalQuestions,
             })))
-            setError("You are offline. Showing exams saved on this device.")
+            setError("")
             return
           }
         } catch {}
-        setError(loadError instanceof Error ? loadError.message : "Could not load exams.")
+        setError("Could not load exams.")
         setExamsFromDb([])
       } finally {
         setLoading(false)

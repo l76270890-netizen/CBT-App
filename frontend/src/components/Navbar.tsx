@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react'
-import { Home, FileText, BookOpen, History, User, LogOut, Bell, Menu, X, ChevronRight, Edit2, CheckCheck, Trash2, Search, Funnel, PanelLeftClose, PanelLeftOpen, ChartNoAxesColumnIncreasing, MoonStar, Mail, LockKeyhole, Sun } from 'lucide-react'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { Home, FileText, BookOpen, History, User, LogOut, Bell, Menu, X, ChevronRight, Edit2, CheckCheck, Trash2, Search, Funnel, PanelLeftClose, PanelLeftOpen, ChartNoAxesColumnIncreasing, MoonStar, Mail, LockKeyhole, Sun, Trophy, AlertTriangle, Megaphone, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../theme'
 import './Navbar.css'
@@ -7,7 +7,7 @@ import { API_URL } from '../config'
 import { apiRequest, asArray } from '../api'
 import { isDevMode, isDevUser } from '../devMode'
 
-type Notif = { id: string; title: string; message: string; time: string; read: boolean; type: 'success'|'info'|'warning' }
+type Notif = { id: string; title: string; message: string; time: string; read: boolean; type: 'success'|'info'|'warning'; page?: string }
 type ProfileEdit = 'username' | 'email' | 'password' | null
 type ProfileMessage = { type: 'success' | 'error'; text: string } | null
 
@@ -56,6 +56,8 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
   const [menuOpen, setMenuOpen] = useState(false)
   const [showNotif, setShowNotif] = useState(false)
   const [notifications, setNotifications] = useState<Notif[]>([])
+  const [notifsLoaded, setNotifsLoaded] = useState(false)
+  const hadSavedNotifsRef = useRef(false)
   const [historyCount, setHistoryCount] = useState(0)
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => readNotificationPreference(user?.user_id))
   const [settingsMessage, setSettingsMessage] = useState('')
@@ -77,16 +79,16 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
       const data = asArray<any>(payload);
       const onlyExams = data.filter((h:any)=>h.mode!=='study')
       setHistoryCount(onlyExams.length)
-      const saved = localStorage.getItem(`notifs_${user.user_id}`)
-      if(readNotificationPreference(user.user_id) && !saved && onlyExams.length>0){
+      if(readNotificationPreference(user.user_id) && !hadSavedNotifsRef.current && onlyExams.length>0){
         const last = onlyExams[0]
         const autoNotif: Notif = {
           id: Date.now().toString(),
-          title: last.status==='Passed'? '🎉 You Passed!' : '📝 Test Completed',
+          title: last.status==='Passed'? 'You Passed!' : 'Test Completed',
           message: `You scored ${last.score}/${last.total} in ${last.title}`,
           time: new Date().toISOString(),
           read: false,
-          type: last.status==='Passed'? 'success' : 'info'
+          type: last.status==='Passed'? 'success' : 'info',
+          page: 'practiceHistory'
         }
         setNotifications([autoNotif])
       }
@@ -113,9 +115,14 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
 
   useEffect(() => {
     if(!user?.user_id) return
+    setNotifsLoaded(false)
     const saved = localStorage.getItem(`notifs_${user.user_id}`)
+    hadSavedNotifsRef.current = saved !== null
     if(saved){
-      try{ setNotifications(JSON.parse(saved)) }catch{}
+      try{
+        const parsed = JSON.parse(saved)
+        setNotifications(Array.isArray(parsed) ? parsed : [])
+      }catch{ setNotifications([]) }
     } else {
       const welcome: Notif[] = [{
         id: 'welcome',
@@ -127,12 +134,13 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
       }]
       setNotifications(welcome)
     }
+    setNotifsLoaded(true)
   }, [user?.user_id])
 
   useEffect(() => {
-    if(!user?.user_id) return
+    if(!user?.user_id || !notifsLoaded) return
     localStorage.setItem(`notifs_${user.user_id}`, JSON.stringify(notifications))
-  }, [notifications, user?.user_id])
+  }, [notifications, user?.user_id, notifsLoaded])
 
   useEffect(() => {
     const handleNewResult = () => {
@@ -144,11 +152,12 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
         if(res.mode==='study') return
         const newNotif: Notif = {
           id: res.id.toString(),
-          title: res.status==='Passed'? `🎉 Passed ${res.subject}` : `📚 Exam Finished`,
+          title: res.status==='Passed'? `Passed ${res.subject}` : `Exam Finished`,
           message: `Score: ${res.score}/${res.total} • ${res.duration} • ${res.status}`,
           time: new Date().toISOString(),
           read: false,
-          type: res.status==='Passed'? 'success' : 'warning'
+          type: res.status==='Passed'? 'success' : 'warning',
+          page: 'practiceHistory'
         }
         setNotifications(prev=>{
           if(prev.find(n=>n.id===newNotif.id)) return prev
@@ -351,8 +360,12 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
   }
 
   const markAllRead = () => setNotifications(prev=> prev.map(n=>({...n, read:true})))
-  const clearNotifs = () => { if(!confirm("Clear all notifications?")) return; setNotifications([]) }
+  const clearNotifs = () => setNotifications([])
   const markOneRead = (id:string) => setNotifications(prev=> prev.map(n=> (n.id===id ? {...n, read:true} : n)))
+  const openNotification = (n: Notif) => {
+    markOneRead(n.id)
+    if (n.page) handleNavClick(n.page)
+  }
 
   return (
     <>
@@ -396,15 +409,15 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
             <div style={{position:'relative'}}>
               <button className="bell-btn" onClick={() => setShowNotif(!showNotif)}><Bell size={20} />{unreadCount>0 && <span className="bell-dot">{unreadCount>9? '9+': unreadCount}</span>}</button>
               {showNotif && (
-                <div className="notif-dropdown" style={{position:'absolute', right:0, top:'45px', width:'360px', maxWidth:'90vw', borderRadius:'16px', boxShadow:'0 20px 60px rgba(0,0,0,0.15)', zIndex:100, overflow:'hidden'}}>
-                  <div className="notif-dropdown-header" style={{padding:'14px 16px', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+                <div className="notif-dropdown" style={{position:'absolute', right:0, top:'45px', width:'360px', maxWidth:'90vw', maxHeight:'calc(100dvh - 96px)', display:'flex', flexDirection:'column', borderRadius:'16px', boxShadow:'0 20px 60px rgba(0,0,0,0.15)', zIndex:100, overflow:'hidden'}}>
+                  <div className="notif-dropdown-header" style={{padding:'14px 16px', display:'flex', justifyContent:'space-between', alignItems:'center', flexShrink:0}}>
                     <h4 style={{margin:0, fontSize:14, fontWeight:700}}>Notifications {unreadCount>0 && `(${unreadCount})`}</h4>
                     <div style={{display:'flex', gap:8}}>
                       <button onClick={markAllRead} className="notif-action-btn" style={{border:'none', padding:'6px 10px', borderRadius:8, fontSize:11, fontWeight:600, cursor:'pointer'}}><CheckCheck size={12}/> Read</button>
                       <button onClick={clearNotifs} className="notif-action-btn danger" style={{border:'none', padding:'6px 10px', borderRadius:8, fontSize:11, fontWeight:600, cursor:'pointer'}}><Trash2 size={12}/> Clear</button>
                     </div>
                   </div>
-                  <div style={{maxHeight:'380px', overflowY:'auto'}}>
+                  <div style={{maxHeight:'min(380px, calc(100dvh - 170px))', overflowY:'auto', overscrollBehavior:'contain', WebkitOverflowScrolling:'touch'}}>
                     {notifications.length===0? (
                       <div className="notif-empty-state" style={{padding:'30px', textAlign:'center'}}>
                         <Bell size={24} style={{margin:'0 auto 8px', display:'block', opacity:0.5}}/>
@@ -412,9 +425,9 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
                         <p style={{fontSize:11}}>Exam results will appear here. Study mode is hidden.</p>
                       </div>
                     ) : notifications.map(n=>(
-                      <div key={n.id} onClick={()=>markOneRead(n.id)} className={`notif-row${n.read ? '' : ' unread'}`} style={{padding:'12px 16px', cursor:'pointer', display:'flex', gap:12}}>
+                      <div key={n.id} onClick={()=>openNotification(n)} className={`notif-row${n.read ? '' : ' unread'}`} style={{padding:'12px 16px', cursor:'pointer', display:'flex', gap:12}}>
                         <div style={{width:32, height:32, borderRadius:'50%', background: n.type==='success'? '#dcfce7' : n.type==='warning'? '#fef3c7' : '#dbeafe', display:'flex', alignItems:'center', justifyContent:'center', fontSize:14, flexShrink:0}}>
-                          {n.type==='success'? '🎉' : n.type==='warning'? '⚠️' : '📢'}
+                          {n.type==='success'? <Trophy size={16} /> : n.type==='warning'? <AlertTriangle size={16} /> : <Megaphone size={16} />}
                         </div>
                         <div style={{flex:1}}>
                           <div className="notif-title" style={{fontSize:13, fontWeight: n.read? 500 : 700}}>{n.title}</div>
