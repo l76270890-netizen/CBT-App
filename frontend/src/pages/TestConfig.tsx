@@ -465,6 +465,8 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
         </div>
       </div>
 
+      <button className="focus-btn" aria-label="Focus on a topic" onClick={openTopicSheet(testConfig.topic || 'All Topics')}>Focus on a topic</button>
+
       <div className="config-card">
         <h3><Clock size={14}/> Test duration</h3>
         <div className="duration-grid">
