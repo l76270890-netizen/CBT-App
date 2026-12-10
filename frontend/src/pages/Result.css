@@ -398,12 +398,6 @@
   color: var(--text-main, #fff);
 }
 
-.result-action.retake-btn {
-  border-color: transparent;
-  background: var(--primary, #1d4be3);
-  color: #fff;
-}
-
 .loader {
   width: 42px;
   height: 42px;
