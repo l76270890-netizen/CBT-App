@@ -74,7 +74,7 @@
 
 .card-actions{ display: flex; gap: 8px; }
 .retake-btn {
-  flex: 1; background: #fff; color: #121212; border: none; padding: 11px;
+  flex: 1; background: #1d4be3; color: #fff; border: none; padding: 11px;
   border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer;
   display: flex; gap: 6px; align-items: center; justify-content: center;
 }
