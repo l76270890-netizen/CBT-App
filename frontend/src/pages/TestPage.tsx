@@ -529,8 +529,15 @@ export default function Test({ setActivePage, testConfig }: Props) {
       <div className="test-header">
         <div className="test-header-main">
           <button className="exit-btn" aria-label="Exit test" onClick={()=>{if(confirm('Exit?')) setActivePage(testConfig.fromStudy ? 'classroom' : ((testConfig as any).subjectQuotas ? 'subjects' : 'testConfig'))}}>‹</button>
-          <h1 className="test-title">{titleVal}</h1>
-          <div className="header-right"><button className="icon-btn" aria-label="Open calculator" onClick={()=>setShowCalc(!showCalc)}><Calculator size={18} /></button><div className={`test-timer ${timeLeft<300?'warning':''}`} aria-label={`Time remaining ${formatTime(timeLeft)}`}>⏱ {formatTime(timeLeft)}</div></div>
+          <div className="test-title-block">
+            <h1 className="test-title">{titleVal}</h1>
+            <p className="test-header-subtitle">{testConfig.examType} · {q.subject}</p>
+          </div>
+          <div className="header-right">
+            <span className="test-header-progress">{answeredCount} / {questions.length} answered</span>
+            <button className="icon-btn" aria-label="Open calculator" onClick={()=>setShowCalc(!showCalc)}><Calculator size={18} /></button>
+            <div className={`test-timer ${timeLeft<300?'warning':''}`} aria-label={`Time remaining ${formatTime(timeLeft)}`}>{formatTime(timeLeft)}</div>
+          </div>
         </div>
         <div className="subject-tabs" role="group" aria-label="Exam subjects">
           {testSubjects.map(subject => {
@@ -557,48 +564,82 @@ export default function Test({ setActivePage, testConfig }: Props) {
         <div className="count-warning-banner" role="alert">{submissionError || draftError}</div>
       )}
       {countWarning && <div className="count-warning-banner"><AlertTriangle size={14}/>{countWarning}</div>}
-      <div className="account">
-        <div>
-          <div className="test-q-count">Q.{currentSubjectQuestionNumber}</div>
-          {q.topic && <div className="test-topic-label">{q.topic}</div>}
-        </div>
-        <div className="test-q-count">{currentSubjectQuestionNumber}/{currentSubjectQuestions.length} in {q.subject} · {answeredCount} answered</div>
-      </div>
-      <div className="test-body">
-        <div className="question-card">
-          <h2 className="question-text">{q.question}</h2>
-          {q.imageUrl && <QuestionImage key={q.imageUrl} className="question-diagram" imageUrl={q.imageUrl} />}
-          <div className="options">{q.options.map((opt,i)=><button key={i} className={`option-btn ${selectedAnswer===i?'selected':''}`} onClick={()=>{if(studyMode && selectedAnswer!==null) return; const c=[...answers]; c[current]=i; setAnswers(c)}} disabled={studyMode && selectedAnswer!==null}><span className="option-label">{letters[i]}</span><span>{opt}</span></button>)}</div>
-
-          {studyMode && (
-            <div className="study-answer-controls">
-              <button type="button" className="study-reveal-btn" onClick={toggleExplanation} disabled={selectedAnswer===null}>
-                {revealed ? 'Hide Answer & Explanation' : 'Show Answer & Explanation'}
-              </button>
-              {selectedAnswer===null && <p className="study-reveal-hint">Select an answer to reveal the correct answer and explanation.</p>}
-              <div className={`explanation-panel ${revealed ? 'open' : ''}`} aria-hidden={!revealed}>
-                <div className="explanation-panel-inner">
-                  {selectedAnswer!==null && (
-                    <>
-                      <div className={`answer-status ${selectedAnswer===q.answer ? 'correct' : 'wrong'}`}>
-                        {selectedAnswer===q.answer ? '✓ Correct' : '✗ Incorrect'}
-                      </div>
-                      <div className="correct-answer-line"><strong>Correct Answer:</strong> {correctLetter}. {correctText}</div>
-                      <div className="explanation-label">Explanation</div>
-                      <p className="explanation-text">{explanationText}</p>
-                    </>
-                  )}
-                </div>
-              </div>
+      <main className="test-workspace">
+        <section className="test-question-column" aria-label="Current question">
+          <div className="account">
+            <div>
+              <div className="test-q-count">Question {currentSubjectQuestionNumber} of {currentSubjectQuestions.length}</div>
+              {q.topic && <div className="test-topic-label">{q.topic}</div>}
             </div>
-          )}
-        </div>
-      </div>
-      <div className="test-footer">
-        <button className="nav-btn" disabled={current===0} onClick={()=>setCurrent(c=>c-1)}>← Previous</button>
-        <button className="grid-btn" onClick={()=>setShowGrid(true)}><span>{current+1}/{questions.length}</span><div className="progress-bar1"><div style={{width:`${(answeredCount/questions.length)*100}%`}}></div></div></button>
-        {current===questions.length-1? <button className="submit-btn" onClick={handleSubmit}>Submit</button> : <button className="nav-btn primary" onClick={()=>setCurrent(c=>c+1)}>Next →</button>}
-      </div>
+            <div className="test-q-count">{answeredCount} answered</div>
+          </div>
+          <div className="test-body">
+            <div className="question-card">
+              <h2 className="question-text">{q.question}</h2>
+              {q.imageUrl && <QuestionImage key={q.imageUrl} className="question-diagram" imageUrl={q.imageUrl} />}
+              <div className="options">{q.options.map((opt,i)=><button key={i} className={`option-btn ${selectedAnswer===i?'selected':''}`} onClick={()=>{if(studyMode && selectedAnswer!==null) return; const c=[...answers]; c[current]=i; setAnswers(c)}} disabled={studyMode && selectedAnswer!==null}><span className="option-label">{letters[i]}</span><span>{opt}</span></button>)}</div>
+
+              {studyMode && (
+                <div className="study-answer-controls">
+                  <button type="button" className="study-reveal-btn" onClick={toggleExplanation} disabled={selectedAnswer===null}>
+                    {revealed ? 'Hide Answer & Explanation' : 'Show Answer & Explanation'}
+                  </button>
+                  {selectedAnswer===null && <p className="study-reveal-hint">Select an answer to reveal the correct answer and explanation.</p>}
+                  <div className={`explanation-panel ${revealed ? 'open' : ''}`} aria-hidden={!revealed}>
+                    <div className="explanation-panel-inner">
+                      {selectedAnswer!==null && (
+                        <>
+                          <div className={`answer-status ${selectedAnswer===q.answer ? 'correct' : 'wrong'}`}>
+                            {selectedAnswer===q.answer ? '✓ Correct' : '✗ Incorrect'}
+                          </div>
+                          <div className="correct-answer-line"><strong>Correct Answer:</strong> {correctLetter}. {correctText}</div>
+                          <div className="explanation-label">Explanation</div>
+                          <p className="explanation-text">{explanationText}</p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="test-footer">
+            <button className="nav-btn" disabled={current===0} onClick={()=>setCurrent(c=>c-1)}>← Previous</button>
+            <button className="grid-btn" onClick={()=>setShowGrid(true)}><span>{current+1}/{questions.length}</span><div className="progress-bar1"><div style={{width:`${(answeredCount/questions.length)*100}%`}}></div></div></button>
+            <button className="nav-btn primary" disabled={current===questions.length-1} onClick={()=>setCurrent(c=>c+1)}>Next →</button>
+          </div>
+        </section>
+        <aside className="test-question-sidebar" aria-label="Question navigator">
+          <header className="test-question-sidebar-header">
+            <h2>Questions</h2>
+            <p>{answeredCount} answered <span>·</span> {questions.length - answeredCount} remaining</p>
+          </header>
+          <div className="test-question-number-grid">
+            {questions.map((question, index) => {
+              const isAnswered = answers[index] !== null
+              const isCurrent = current === index
+              return (
+                <button
+                  type="button"
+                  key={question.id || index}
+                  className={`test-question-number${isCurrent ? ' current' : ''}${isAnswered ? ' answered' : ''}`}
+                  aria-label={`Question ${index + 1}${isAnswered ? ', answered' : ', unanswered'}`}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  onClick={() => setCurrent(index)}
+                >
+                  {index + 1}
+                </button>
+              )
+            })}
+          </div>
+          <div className="test-question-legend">
+            <span><i className="current" />Current</span>
+            <span><i className="answered" />Answered</span>
+            <span><i className="unanswered" />Unanswered</span>
+          </div>
+          <button type="button" className="test-sidebar-submit" onClick={handleSubmit}>Submit exam</button>
+        </aside>
+      </main>
       <div className="test-footer-mobile">
         <div className="test-footer-mobile-nav">
           <button type="button" className="mobile-nav-btn" disabled={current===0} onClick={()=>setCurrent(c=>c-1)}>‹ Back</button>

@@ -223,6 +223,10 @@
   color: #1E5EFF;
 }
 
+.cbt-page .subject-card.selected .subject-icon-wrap {
+  color: var(--text-secondary, #8f9091);
+}
+
 .subject-details {
   flex: 1;
   min-width: 0;

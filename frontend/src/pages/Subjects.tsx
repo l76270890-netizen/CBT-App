@@ -402,7 +402,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
   const totalQs = selectedSubjects.reduce((sum, s) => sum + s.questions, 0)
 
   return (
-    <div className={`exams-page1${isJamb ? ' jamb-page' : ''}`}>
+    <div className={`exams-page1${isJamb ? ' jamb-page' : ''}${isCbt ? ' cbt-page' : ''}`}>
       <div className="exams-topbar">
         <div className="topbar-main">
           <button className="back-btn1" onClick={() => setActivePage('home')}><ArrowLeft size={18} /></button>
