@@ -76,6 +76,11 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
   const [localHistoryCount, setLocalHistoryCount] = useState(0)
   const [serverHistoryCount, setServerHistoryCount] = useState(0)
   const [localStats, setLocalStats] = useState({ practiced: 0, avgScore: 0, bestScore: 0, streak: 0 })
+  const todayLabel = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  }).format(new Date()).toUpperCase()
 
   // Derive stats + unsynced count from attempts stored on this device so the
   // hero cards work offline. Reloads on focus/online and after returning to Home.
@@ -253,13 +258,16 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
           {searchQuery? (<button className="clear-btn" onClick={() => setSearchQuery("")}><X size={16} /></button>) : (<Funnel size={16} className="funnel-icon" />)}
         </div>
       </div>
-      <div className="he">
-        <p>. TUESDAY,DECEMBER 9</p>
-        <div className="header-content-exam">
-           <h1 className="home-title">Welcome back, <span>{user?.username || 'User'}</span></h1>
-            <p className="home-subtitle">Pick an exam and practice</p>
-            
-          </div>
+      <div className="home-welcome-row">
+        <div className="home-welcome-copy">
+          <p className="home-date"><span aria-hidden="true"></span>{todayLabel}</p>
+          <h1 className="home-title">Welcome back, <span>{user?.username || 'Student'}</span></h1>
+          <p className="home-subtitle">Ready to make progress today?</p>
+        </div>
+        <button type="button" className="home-explore-btn" onClick={() => setActivePage('exams')}>
+          Explore exams
+          <ArrowRight size={16} />
+        </button>
       </div>
        <section className="home-header" aria-label="Featured study images" onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)}>
           <div className="hero-slides" aria-live="off">
@@ -277,12 +285,19 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
           </div>
           <div className="header-overlay"></div>
           <div className="header-content-exam">
-           <h1 className="home-title">Hello, <span>{user?.username || 'User'}</span></h1>
-            <p className="home-subtitle">Pick an exam and practice</p>
-             <button onClick={() => setActivePage('practiceHistory')} className='hero-btn'>
-                View history
-                <span style={{ marginLeft: 8, padding: '1px 8px', borderRadius: 999, background: 'rgba(255,255,255,0.25)', fontSize: 12, fontWeight: 700 }}>{serverHistoryCount + localHistoryCount}</span>
+            <p className="hero-eyebrow"><span></span> CURATED PRACTICE</p>
+            <h2>Build Exam Confidence,<br />One Question at a Time</h2>
+            <p className="hero-description">Choose a subject, set your pace, and learn from every answer.</p>
+            <div className="hero-actions">
+              <button type="button" onClick={() => setActivePage('exams')} className="hero-btn">
+                Browse practice paths
+                <ArrowRight size={15} />
               </button>
+              <button type="button" onClick={() => setActivePage('practiceHistory')} className="hero-history-btn">
+                Practice history
+                <span>{serverHistoryCount + localHistoryCount}</span>
+              </button>
+            </div>
           </div>
           <div className="hero-slide-controls">
             <button type="button" aria-label="Previous image" onClick={() => setActiveHeroSlide(current => (current - 1 + heroSlides.length) % heroSlides.length)}><ChevronLeft size={18} /></button>
@@ -302,10 +317,22 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
           </div>
         </section>
       <div className="stats-grid1">
-        <div className="stats-card"><div className="stat-icon blue"><Target size={18} /></div><h2>{displayStats.practiced}</h2><span>Exams Practiced</span></div>
-        <div className="stats-card"><div className="stat-icon green"><BarChart3 size={18} /></div><h2>{displayStats.avgScore}%</h2><span>Avg Score</span></div>
-        <div className="stats-card"><div className="stat-icon gold"><Trophy size={18} /></div><h2>{displayStats.bestScore}%</h2><span>Best Score</span></div>
-        <div className="stats-card"><div className="stat-icon red"><Flame size={18} /></div><h2>{displayStats.streak} days</h2><span>Study Streak</span></div>
+          <div className="stats-card">
+            <div className="stat-copy"><span>Exams Practiced</span><h2>{displayStats.practiced}</h2><small>All attempts</small></div>
+            <div className="stat-icon blue"><Target size={19} /></div>
+          </div>
+          <div className="stats-card">
+            <div className="stat-copy"><span>Average Score</span><h2>{displayStats.avgScore}%</h2><small>Across attempts</small></div>
+            <div className="stat-icon green"><BarChart3 size={19} /></div>
+          </div>
+          <div className="stats-card">
+            <div className="stat-copy"><span>Best Score</span><h2>{displayStats.bestScore}%</h2><small>Personal record</small></div>
+            <div className="stat-icon gold"><Trophy size={19} /></div>
+          </div>
+          <div className="stats-card">
+            <div className="stat-copy"><span>Study Streak</span><h2>{displayStats.streak} <em>days</em></h2><small>Keep it going</small></div>
+            <div className="stat-icon red"><Flame size={19} /></div>
+          </div>
       </div>
       <section className="mobile-home-mode-section" aria-label="Choose a study mode">
         <h3>MODES</h3>

@@ -449,8 +449,17 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const q = questions[current]
   const answeredCount = answers.filter(a=>a!==null).length
   const testSubjects = Array.from(new Set([...subjectsList, ...questions.map(question => question.subject)].filter(Boolean)))
-  const questionTopics = Array.from(new Set(questions.map(question => String(question.topic || '').trim() || 'Other')))
-    .filter(topic => topic !== 'All')
+  const questionTopics = Array.from(new Set(questions.map(question => String(question.topic || '').trim() || '')))
+    .filter(topic => topic.length > 0)
+
+  // Determine available topic tabs based on filterTopic from TestConfig
+  let availableTopicTabs: string[] | undefined
+  if (filterTopic && filterTopic !== 'All Topics') {
+    availableTopicTabs = [filterTopic]
+  } else {
+    const existingTopics = [...new Set(questionTopics)]
+    availableTopicTabs = ['All', ...existingTopics]
+  }
   
   // Group questions by topic for the current subject
   const currentSubjectQuestions = questions.filter(question => question.subject === q.subject)
@@ -616,23 +625,23 @@ export default function Test({ setActivePage, testConfig }: Props) {
               ))}
             </div>
             <div className="question-grid">
-              {visibleGridQuestions.map(({ question, topicIndex }) => {
+              {visibleGridQuestions.map(({ question, index }) => {
                 const globalIndex = questions.indexOf(question)
                 const isAnswered = answers[globalIndex] !== null
                 const isCurrent = current === globalIndex
                 return (
                   <button
                     type="button"
-                    key={question.id || topicIndex}
+                    key={question.id || index}
                     className={`question-nav-card ${isAnswered ? 'answered' : ''} ${isCurrent ? 'active' : ''}`}
                     aria-current={isCurrent ? 'true' : undefined}
-                    aria-label={`Question ${topicIndex + 1}${isAnswered ? ', answered' : ', unanswered'}: ${question.question}`}
+                    aria-label={`Question ${index + 1}${isAnswered ? ', answered' : ', unanswered'}: ${question.question}`}
                     onClick={() => {
                       setCurrent(globalIndex)
                       setShowGrid(false)
                     }}
                   >
-                    <span className="question-nav-number">{topicIndex + 1}</span>
+                    <span className="question-nav-number">{index + 1}</span>
                     <span className="question-nav-text">{question.question}</span>
                   </button>
                 )
