@@ -451,10 +451,33 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const testSubjects = Array.from(new Set([...subjectsList, ...questions.map(question => question.subject)].filter(Boolean)))
   const questionTopics = Array.from(new Set(questions.map(question => String(question.topic || '').trim() || 'Other')))
     .filter(topic => topic !== 'All')
-  const visibleGridQuestions = questions
-    .map((question, index) => ({ question, index }))
-    .filter(({ question }) => question.subject === q.subject && (gridTopic === 'All' || (String(question.topic || '').trim() || 'Other') === gridTopic))
+  
+  // Group questions by topic for the current subject
   const currentSubjectQuestions = questions.filter(question => question.subject === q.subject)
+  const questionsByTopic = new Map<string, Question[]>()
+  for (const question of currentSubjectQuestions) {
+    const topic = String(question.topic || '').trim() || 'Other'
+    if (topic === 'All') continue
+    const group = questionsByTopic.get(topic) || []
+    group.push(question)
+    questionsByTopic.set(topic, group)
+  }
+  
+  // Determine available topic tabs based on filterTopic
+  // If filterTopic is specific, only show that topic; otherwise show all topics + "All"
+  const availableTopicTabs = filterTopic && filterTopic !== 'All Topics'
+    ? [filterTopic]
+    : ['All', ...questionTopics]
+  
+  // Get questions for the currently selected grid topic
+  const getQuestionsForGridTopic = (topic: string) => {
+    if (topic === 'All') return currentSubjectQuestions
+    return questionsByTopic.get(topic) || []
+  }
+  
+  const gridQuestionsForTopic = getQuestionsForGridTopic(gridTopic)
+  
+  const visibleGridQuestions = gridQuestionsForTopic.map((question, index) => ({ question, index }))
   const currentSubjectQuestionNumber = currentSubjectQuestions.findIndex(question => question === q) + 1
   const subjectQuestionCounts = new Map(testSubjects.map(subject => [
     subject,
@@ -579,7 +602,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
               <p>{visibleGridQuestions.filter(({ question }) => answers[questions.indexOf(question)] !== null).length} of {visibleGridQuestions.length} answered</p>
             </header>
             <div className="question-topic-tabs" role="tablist" aria-label="Filter questions by topic">
-              {['All', ...questionTopics].map(topic => (
+              {availableTopicTabs.map(topic => (
                 <button
                   type="button"
                   key={topic}
@@ -593,22 +616,27 @@ export default function Test({ setActivePage, testConfig }: Props) {
               ))}
             </div>
             <div className="question-grid">
-              {visibleGridQuestions.map(({ question, index }) => (
-                <button
-                  type="button"
-                  key={question.id || index}
-                  className={`question-nav-card ${answers[index] !== null ? 'answered' : ''} ${current === index ? 'active' : ''}`}
-                  aria-current={current === index ? 'true' : undefined}
-                  aria-label={`Question ${index + 1}${answers[index] !== null ? ', answered' : ', unanswered'}: ${question.question}`}
-                  onClick={() => {
-                    setCurrent(index)
-                    setShowGrid(false)
-                  }}
-                >
-                  <span className="question-nav-number">{visibleGridQuestions.findIndex(({ index: i }) => i === index) + 1}</span>
-                  <span className="question-nav-text">{question.question}</span>
-                </button>
-              ))}
+              {visibleGridQuestions.map(({ question, topicIndex }) => {
+                const globalIndex = questions.indexOf(question)
+                const isAnswered = answers[globalIndex] !== null
+                const isCurrent = current === globalIndex
+                return (
+                  <button
+                    type="button"
+                    key={question.id || topicIndex}
+                    className={`question-nav-card ${isAnswered ? 'answered' : ''} ${isCurrent ? 'active' : ''}`}
+                    aria-current={isCurrent ? 'true' : undefined}
+                    aria-label={`Question ${topicIndex + 1}${isAnswered ? ', answered' : ', unanswered'}: ${question.question}`}
+                    onClick={() => {
+                      setCurrent(globalIndex)
+                      setShowGrid(false)
+                    }}
+                  >
+                    <span className="question-nav-number">{topicIndex + 1}</span>
+                    <span className="question-nav-text">{question.question}</span>
+                  </button>
+                )
+              })}
             </div>
             <button type="button" className="grid-submit-btn" onClick={handleSubmit}>
               Submit Test - {questions.length} Qs
