@@ -14,7 +14,7 @@ body {
 .home-header {
   position: relative;
   height: 220px;
-  border-radius: 20px;
+  border-radius: 18px;
   overflow: hidden;
   margin-bottom: 20px;
   display: flex;
@@ -238,16 +238,19 @@ body {
   box-sizing: border-box;
   display: flex;
   min-width: 0;
-  min-height: 148px;
-  flex-direction: column;
+  min-height: 14px;
+  height: 76%;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   padding: 14px 10px;
   border: 1px solid #454545;
-  border-radius: 20px;
+  border-radius: 12px;
   background: #292a2b;
   text-align: center;
 }
+
+
 
 .stat-icon {
   width: 32px;
@@ -262,25 +265,60 @@ body {
 .stat-icon.blue {
   background: #dbeafe;
   color: #1d4be3;
+  margin-top: 10px;
+  width: 46px;
+  height: 53px;
+  box-sizing: border-box;
+  border: 1px solid #454545;
+  border-radius: 12px;
+  text-align: center;
 }
 
 .stat-icon.green {
   background: #dcfce7;
   color: #16a34a;
+  width: 46px;
+  height: 53px;
+  box-sizing: border-box;
+  border: 1px solid #454545;
+  border-radius: 12px;
+  text-align: center;
+  margin-top: 10px;
+
 }
 
 .stat-icon.gold {
   background: #fef9c3;
   color: #ca8a04;
+  width: 46px;
+  height: 53px;
+  box-sizing: border-box;
+  border: 1px solid #454545;
+  border-radius: 12px;
+  text-align: center;
+  margin-top: 10px;
 }
 
 .stat-icon.red {
   background: #fee2e2;
   color: #dc2626;
+  width: 46px;
+  height: 53px;
+  box-sizing: border-box;
+  border: 1px solid #454545;
+  border-radius: 12px;
+  text-align: center;
+  width: 49px;
+  height: 56px;
+  box-sizing: border-box;
+  border: 1px solid #454545;
+  border-radius: 12px;
+  text-align: center;
+  margin-top: 10px;
 }
 
 .stats-card h2 {
-  font-size: 22px;
+  font-size: 30px;
   font-weight: 700;
   color: #fff;
   margin: 0 0 4px;
@@ -558,6 +596,12 @@ body {
   .mobile-home-mode-section {
     display: block;
     margin-bottom: 24px;
+  }
+
+  .mobile-home-mode-section h3 {
+    font-size: 12px;
+    font-weight: 100;
+    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
   }
 
   .desktop-exam-options {

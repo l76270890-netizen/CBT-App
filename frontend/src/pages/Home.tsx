@@ -253,6 +253,14 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
           {searchQuery? (<button className="clear-btn" onClick={() => setSearchQuery("")}><X size={16} /></button>) : (<Funnel size={16} className="funnel-icon" />)}
         </div>
       </div>
+      <div className="he">
+        <p>. TUESDAY,DECEMBER 9</p>
+        <div className="header-content-exam">
+           <h1 className="home-title">Welcome back, <span>{user?.username || 'User'}</span></h1>
+            <p className="home-subtitle">Pick an exam and practice</p>
+            
+          </div>
+      </div>
        <section className="home-header" aria-label="Featured study images" onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)}>
           <div className="hero-slides" aria-live="off">
             {heroSlides.map((slide, index) => (
@@ -300,6 +308,7 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
         <div className="stats-card"><div className="stat-icon red"><Flame size={18} /></div><h2>{displayStats.streak} days</h2><span>Study Streak</span></div>
       </div>
       <section className="mobile-home-mode-section" aria-label="Choose a study mode">
+        <h3>MODES</h3>
         <div className="home-mode-grid">
           <button type="button" className="home-mode-card jamb" onClick={() => openExamType('JAMB')}>
             <span className="home-mode-card-top"><span className="home-mode-icon"><FileText size={18}/></span></span>

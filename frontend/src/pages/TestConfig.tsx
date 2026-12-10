@@ -86,23 +86,6 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
   }, [yearOptions, effectiveYear])
 
   const subjectsForYear = useMemo(() => {
-    // JAMB has no year-selection step: always use every available year.
-    if (isJambFlow) {
-      return allSubjects.map(s => {
-        const name = subjectName(s)
-        const base = (typeof s === 'object' && s ? s : {}) as any
-        const qby = base.questionsByYear || {}
-        const breakdownTotal = Object.values(qby).reduce((sum: number, c: any) => sum + (Number(c) || 0), 0)
-        const count = breakdownTotal || (Number(base.questions) || 0)
-        return {
-          subject: name,
-          questions: count,
-          years: '',
-          required: !!base.required || name.toLowerCase().includes('english'),
-          questionsByYear: qby,
-        }
-      }).filter(s => s.subject)
-    }
     if (!selectedYearNumbers.length) {
       return allSubjects.map(s => {
         const name = subjectName(s)
@@ -133,11 +116,11 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
         questionsByYear: qby,
       }
     }).filter(s => s.subject && s.questions > 0)
-  }, [allSubjects, selectedYearNumbers, isJambFlow])
+  }, [allSubjects, selectedYearNumbers])
 
   const totalQuestions = subjectsForYear.reduce((sum, s) => sum + (s.questions || 0), 0)
   const recommendedDuration = Math.max(1, Math.ceil((totalQuestions || 0) * 1.2) || 60)
-  const jambTotal = isJambFlow ? (Number(testConfig.totalQuestions) || totalQuestions) : totalQuestions
+  const jambTotal = totalQuestions
 
   const QUESTION_COUNT_OPTIONS = [15, 40, 50] as const
   const effectiveQuestionCount = questionCount || jambTotal || 0
@@ -145,31 +128,29 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
   const effectiveDuration = countExceedsBank ? recommendedDuration : duration
 
   useEffect(() => {
-    if (isJambFlow) return
     if (effectiveYear !== year) setYear(effectiveYear)
-  }, [effectiveYear, year, isJambFlow])
+  }, [effectiveYear, year])
 
   // When year (availability context) changes, auto-adjust duration to fit available questions.
   useEffect(() => {
-    if (isJambFlow) return
     if (!availabilityKnown) return
     if (yearAdjustedRef.current === effectiveYear) return
     yearAdjustedRef.current = effectiveYear
     if (totalQuestions > 0) setDuration(recommendedDuration)
-  }, [effectiveYear, availabilityKnown, totalQuestions, recommendedDuration, isJambFlow])
+  }, [effectiveYear, availabilityKnown, totalQuestions, recommendedDuration])
 
   // Keep config in sync so downstream steps (instructions/test) use year-filtered subjects/counts.
   useEffect(() => {
-    const nextYear = isJambFlow ? (testConfig.year || effectiveYear || year) : (effectiveYear || year)
-    const nextSubjects = isJambFlow ? (testConfig.subjects || []) : subjectsForYear
-    const nextTotal = isJambFlow ? (Number(testConfig.totalQuestions) || totalQuestions) : totalQuestions
+    const nextYear = effectiveYear || year
+    const nextSubjects = subjectsForYear
+    const nextTotal = totalQuestions
     const subjectsChanged =
       (nextSubjects || []).length !== (testConfig.subjects || []).length ||
       (nextSubjects || []).some((s: any, i: number) => subjectName((testConfig.subjects || [])[i] as any) !== subjectName(s) || Number(((testConfig.subjects || [])[i] as any)?.questions) !== Number(s?.questions))
     const shouldUpdate =
-      (!isJambFlow && subjectsChanged) ||
+      subjectsChanged ||
       testConfig.year !== nextYear ||
-      (!isJambFlow && testConfig.totalQuestions !== nextTotal) ||
+      testConfig.totalQuestions !== nextTotal ||
       testConfig.questionCount !== questionCount ||
       testConfig.duration !== effectiveDuration ||
       testConfig.mode !== mode ||
@@ -194,7 +175,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       subject: isJambFlow ? (lockedSubject || (testConfig as any).subject) : (testConfig as any).subject,
       selectedSubject: isJambFlow ? (lockedSubject || (testConfig as any).selectedSubject) : (testConfig as any).selectedSubject,
     })
-  }, [subjectsForYear, effectiveYear, totalQuestions, questionCount, effectiveDuration, duration, mode, difficulty, topic, selectedExam, year, isJambFlow, lockedSubject, testConfig.year, testConfig.totalQuestions, testConfig.subjects])
+  }, [subjectsForYear, effectiveYear, totalQuestions, questionCount, effectiveDuration, duration, mode, difficulty, topic, selectedExam, year, lockedSubject, testConfig.year, testConfig.totalQuestions, testConfig.subjects])
 
   const timePerQuestion = useMemo(() => {
     const total = effectiveQuestionCount || jambTotal
@@ -208,14 +189,14 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
   }
 
   const handleContinue = () => {
-    const nextSubjects = isJambFlow ? (testConfig.subjects || []) : subjectsForYear
-    const nextTotal = isJambFlow ? (Number(testConfig.totalQuestions) || totalQuestions) : totalQuestions
+    const nextSubjects = subjectsForYear
+    const nextTotal = totalQuestions
     if (!nextSubjects.length || nextTotal <= 0) return
     const finalConfig: TestConfigType = {
       ...testConfig,
       mode,
       duration: effectiveDuration,
-      year: isJambFlow ? (testConfig.year || effectiveYear || year) : (effectiveYear || year),
+      year: effectiveYear || year,
       difficulty,
       topic,
       showAnswers: mode === 'practice',
@@ -240,10 +221,10 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
     const offlineConfig: TestConfigType = {
       ...testConfig,
       examId: selectedExam?.id || testConfig.examId || testConfig.customExamId || '',
-      subjects: isJambFlow ? (testConfig.subjects || []) : subjectsForYear,
-      totalQuestions: isJambFlow ? (Number(testConfig.totalQuestions) || totalQuestions) : totalQuestions,
+      subjects: subjectsForYear,
+      totalQuestions: totalQuestions,
       questionCount,
-      year: isJambFlow ? (testConfig.year || effectiveYear || year) : (effectiveYear || year),
+      year: effectiveYear || year,
       duration: effectiveDuration,
       mode,
       difficulty,

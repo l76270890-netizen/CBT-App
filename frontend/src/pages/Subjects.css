@@ -68,11 +68,17 @@
   display: flex;
   align-items: center;
   height: 38px;
+  position: relative;
+  right: 1px;
   background: #121212;
   border: 0;
   border-radius: 0;
   padding: 0 0;
-  margin: 0 0 18px 26px;
+  margin: 0 0 18px 2px;
+  border: 1.5px solid #2c2b2b;
+  border-radius: 14px;
+  padding: 0 14px;
+
 }
 
 .search-wrapper.small input {
@@ -104,7 +110,7 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  margin: 0 12px 8px;
+  margin: 0 0 18px 2px;
 }
 
 .alert-icon {
@@ -121,9 +127,13 @@
   flex-shrink: 0;
 }
 
+.no-result {
+  background-color: #1d4be3;
+}
+
 .alert-text {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.08;
   color: #aeb9ca;
   font-weight: 500;
@@ -331,4 +341,5 @@
   .jamb-page .subject-list {
     grid-template-columns: 1fr;
   }
+
 }

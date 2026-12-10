@@ -436,13 +436,7 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
       <aside className={`sidebar ${menuOpen? 'open' : ''}${sidebarCollapsed ? ' collapsed' : ''}`}>
         <div className="sidebar-header">
           <div className="profile-section">
-            <div className="avatar"><img src={avatarUrl} alt="avatar" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /></div>
-            <div className="profile-text">
-              <h3>{user?.username || 'User'}</h3>
-              <span style={{ fontSize: 12, opacity: 0.7, wordBreak:'break-all' }}>{user?.email || 'Not logged in'}</span>
-              <span>{`Free Plan • ${historyCount} Exams • ${unreadCount} new`}</span>
-            </div>
-            <button className="edit-profile" onClick={() => handleNavClick('account')}><Edit2 size={12} /> Edit</button>
+            <img className="home-logo-box" src="/icons/examcore-192.png" alt="ExamCore" /><span className='span'>EXAMCORE</span>
           </div>
           <button className="close-btn" onClick={() => setMenuOpen(false)}><X size={20} /></button>
           <button

@@ -157,7 +157,6 @@ const selectedSubjectWrong = Math.max(0, selectedSubjectTotal - selectedSubjectS
 <div className="result-message">
   <h2>{selectedSubjectPassed ? 'Great work!' : 'Keep learning!'}</h2>
   <p>{selectedSubjectPassed ? 'You passed this attempt.' : 'Review your answers and try again.'}</p>
-  <span className={`result-badge ${selectedSubjectPassed ? 'pass' : 'fail'}`}>{selectedSubjectPassed ? 'PASSED' : 'KEEP PRACTICING'}</span>
 </div>
         </section>
 

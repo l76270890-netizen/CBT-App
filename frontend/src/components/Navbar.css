@@ -160,9 +160,14 @@ body {
   align-items: flex-start;
 }
 
+.span {
+  font-size: 20px;
+  margin-top: 5px;
+}
+
 .profile-section {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 10px;
 }
 
@@ -926,7 +931,7 @@ body {
 
   .sidebar-header {
     position: relative;
-    min-height: 150px;
+    min-height: 15px;
     box-sizing: border-box;
     padding: 24px 20px 18px;
     background: linear-gradient(145deg, #1d4be3 0%, #14213d 100%);
