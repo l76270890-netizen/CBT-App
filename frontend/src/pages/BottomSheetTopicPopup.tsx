@@ -20,7 +20,7 @@ type QuestionData = {
   topic: string;
 };
 
-export default function BottomSheetTopicPopup({ initialTopic: string }: { initialTopic: string }) {
+export default function BottomSheetTopicPopup({ initialTopic, examId, year }: { initialTopic: string; examId?: string; year?: string }) {
   const [fetched, setFetched] = useState<QuestionData[]>([]);
   const [currentTopic, setCurrentTopic] = useState(initialTopic);
   const [showLoading, setShowLoading] = useState(true);
@@ -28,9 +28,9 @@ export default function BottomSheetTopicPopup({ initialTopic: string }: { initia
   const fetchQuestions = async () => {
     if (!navigator.onLine) return;
     const queryParams = new URLSearchParams();
-    if (testConfig.examId) queryParams.set('examId', String(testConfig.examId));
+    if (examId) queryParams.set('examId', String(examId));
     if (currentTopic) queryParams.set('subject', currentTopic);
-    if (testConfig.year && testConfig.year !== 'All Years' && testConfig.year !== 'All') queryParams.set('year', String(testConfig.year));
+    if (year && year !== 'All Years' && year !== 'All') queryParams.set('year', String(year));
     try {
       const res = await fetch(`${API_URL}/api/questions?${queryParams}`, { credentials: 'include' });
       const payload = await res.json();
@@ -127,7 +127,7 @@ export default function BottomSheetTopicPopup({ initialTopic: string }: { initia
                 <div className="topic-questions">
                   {questions.map((q, idx) => (
                     <button key={idx} className={`question-card ${idx === 0 ? 'active' : ''}`} onClick={() => {
-                      setCurrentTopic(idx + 1);
+                      setCurrentTopic(topic);
                     }}>
                       {idx + 1}. {q.question}
                     </button>

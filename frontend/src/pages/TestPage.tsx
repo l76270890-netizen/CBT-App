@@ -14,7 +14,7 @@ import { toAnswerIndex } from '../answerUtils'
 import { restoreRemainingSeconds } from '../offline/syncUtils'
 
 type Props = { setActivePage: (page: string) => void; testConfig: TestConfigType }
-type Question = { id: string; subject: string; question: string; imageUrl?: string; options: string[]; answer: number; explanation?: string; topic?: string }
+type Question = { id: string; subject: string; question: string; imageUrl?: string; options: string[]; answer: number; explanation?: string; topic?: string; year?: number }
 
 export default function Test({ setActivePage, testConfig }: Props) {
   const [startTime, setStartTime] = useState(() => Date.now())
@@ -40,11 +40,16 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const subjectsList: string[] = (testConfig.subjects || []).map(getSubjectName).filter(Boolean)
   const examType = testConfig.examType || 'JAMB'
   const titleVal = testConfig.examTitle || testConfig.title || examType
-  const filterTopic = (testConfig as any).topic || null
+  const configuredTopic = String((testConfig as any).topic || '').trim()
+  const filterTopic = configuredTopic && configuredTopic !== 'All Topics' ? configuredTopic : null
   const singleSubject = (testConfig as any).subject || subjectsList[0] || 'General'
+  const filterTopicSubject = String((testConfig as any).topicSubject || singleSubject).trim().toLowerCase()
   const examId = (testConfig as any).examId || (testConfig as any).customExamId || (testConfig as any).id || null
   const subjectsKey = subjectsList.join('|')
-  const draftKey = `cbt-draft:${examId || 'custom'}:${subjectsKey}:${testConfig.year || ''}`
+  const topicDraftKey = testConfig.topicFocus
+    ? `${String(testConfig.topicSubject || singleSubject)}:${configuredTopic || 'All Topics'}`
+    : 'all-topics'
+  const draftKey = `cbt-draft:${examId || 'custom'}:${subjectsKey}:${testConfig.year || ''}:${topicDraftKey}`
   const draftSnapshotRef = useRef({ answers, current, questions, timeLeft, draftKey, loading, startTime })
   const persistDraftRef = useRef<() => Promise<void>>(async () => {})
 
@@ -90,7 +95,8 @@ export default function Test({ setActivePage, testConfig }: Props) {
             options: Array.isArray(d.options)? d.options : [d.options.A, d.options.B, d.options.C, d.options.D],
             answer: toAnswerIndex(d.answer ?? d.correctAnswer),
             explanation: d.explanation || '',
-            topic: d.topic || ''
+            topic: d.topic || '',
+            year: Number(d.year) || undefined,
           })).filter((question: Question) => selectedSubjectKeys.has(question.subject.trim().toLowerCase()))
           localStorage.removeItem('current_questions')
         }
@@ -109,7 +115,8 @@ export default function Test({ setActivePage, testConfig }: Props) {
           options: Array.isArray(q.options) ? q.options : [(q as any).options?.A, (q as any).options?.B, (q as any).options?.C, (q as any).options?.D, (q as any).options?.E].filter(Boolean) as string[],
           answer: toAnswerIndex(q.answer ?? (q as any).correctAnswer),
           explanation: q.explanation || '',
-          topic: q.topic || ''
+          topic: q.topic || '',
+          year: q.year,
         })
       }
       fetched = [...fetchedFromIdx, ...fetched]
@@ -137,7 +144,8 @@ export default function Test({ setActivePage, testConfig }: Props) {
                     options: Array.isArray(d.options)? d.options : Object.values(d.options || {}),
                     answer: toAnswerIndex(d.answer ?? d.correctAnswer),
                     explanation: d.explanation || '',
-                    topic: d.topic || ''
+                    topic: d.topic || '',
+                    year: Number(d.year) || undefined,
                   })).filter((d: any) => d.question && Array.isArray(d.options) && d.options.length > 0)
                   backendQuestions.push(...mapped)
                 }
@@ -163,6 +171,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
             explanation: question.explanation,
             imageUrl: question.imageUrl,
             topic: question.topic,
+            year: question.year,
           })
           if (question.imageUrl) await cacheQuestionImage(question.imageUrl)
         }
@@ -186,7 +195,8 @@ export default function Test({ setActivePage, testConfig }: Props) {
               options: d.options,
               answer: toAnswerIndex(d.answer),
               explanation: d.explanation || '',
-              topic: d.topic || ''
+              topic: d.topic || '',
+              year: d.year,
             }
             if (mapped.question && Array.isArray(mapped.options) && mapped.options.length > 0) {
               byId.set(mapped.id, mapped)
@@ -200,6 +210,15 @@ export default function Test({ setActivePage, testConfig }: Props) {
 
       if (fetched.length === 0) {
         fetched = []
+      }
+
+      if (filterTopic) {
+        fetched = fetched.filter(question =>
+          question.subject.trim().toLowerCase() === filterTopicSubject &&
+          String(question.topic || '').trim().toLowerCase() === filterTopic.toLowerCase()
+        )
+      } else if ((testConfig as any).topicFocus) {
+        fetched = fetched.filter(question => question.subject.trim().toLowerCase() === filterTopicSubject)
       }
 
       const shuffled = [...fetched].sort(() => 0.5 - Math.random())
@@ -302,7 +321,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
     return () => {
       // cleanup interval on unmount
     };
-  }, [draftKey, examId, singleSubject, subjectsKey, String(testConfig.year || '')])
+  }, [draftKey, examId, singleSubject, subjectsKey, String(testConfig.year || ''), filterTopic, filterTopicSubject, testConfig.topicFocus])
 
   useEffect(() => {
     if (loading || !questions.length) return

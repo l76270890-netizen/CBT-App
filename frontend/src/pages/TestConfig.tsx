@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import BottomSheetTopicPopup from '../pages/BottomSheetTopicPopup'
 import { ArrowLeft, Clock, Timer, BookCheck, GraduationCap, Check, Download, Loader2, Grid3X3, Pencil, ChevronDown, Layers } from 'lucide-react'
 import type { TestConfigType } from '../types'
-import { downloadQuestionsForTest } from '../offline/questions'
+import { downloadQuestionsForTest, loadCachedQuestions } from '../offline/questions'
+import { getAllQuestions } from '../offline/indexedDB'
+import { apiRequest } from '../api'
 import './TestConfig.css'
 
 type Props = {
@@ -22,6 +23,13 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
   const [mode, setMode] = useState<'exam' | 'practice'>(testConfig.mode)
   const [difficulty, setDifficulty] = useState(testConfig.difficulty || 'General')
   const [topic, setTopic] = useState(testConfig.topic || 'All Topics')
+  const [topicSubject, setTopicSubject] = useState(testConfig.topicSubject || testConfig.subject || testConfig.selectedSubject || '')
+  const [topicFocusActive, setTopicFocusActive] = useState(!!testConfig.topicFocus)
+  const [topicCounts, setTopicCounts] = useState<Record<string, number>>({})
+  const [topicLoading, setTopicLoading] = useState(false)
+  const [topicLoadError, setTopicLoadError] = useState('')
+  const [topicSheetOpen, setTopicSheetOpen] = useState(false)
+  const [topicSheetExpanded, setTopicSheetExpanded] = useState(false)
   const [year, setYear] = useState<string>(testConfig.year || '')
   const [duration, setDuration] = useState<number>(testConfig.duration || 60)
   const [questionCount, setQuestionCount] = useState<number>(testConfig.questionCount || 0)
@@ -31,6 +39,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
   const [closing, setClosing] = useState(false)
   const yearAdjustedRef = useRef<string>('')
   const closeTimerRef = useRef<number | null>(null)
+  const topicDragStartRef = useRef<{ y: number; expanded: boolean } | null>(null)
 
   useEffect(() => () => {
     if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current)
@@ -120,13 +129,140 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
   }, [allSubjects, selectedYearNumbers])
 
   const totalQuestions = subjectsForYear.reduce((sum, s) => sum + (s.questions || 0), 0)
-  const recommendedDuration = Math.max(1, Math.ceil((totalQuestions || 0) * 1.2) || 60)
-  const jambTotal = totalQuestions
+  const topicSubjectName = isJambFlow
+    ? lockedSubject || subjectName((testConfig.subjects?.[0] || '') as SubjectLike)
+    : (topicFocusActive || topic !== 'All Topics') && subjectsForYear.some(s => s.subject.toLowerCase() === topicSubject.toLowerCase())
+      ? topicSubject
+      : subjectsForYear[0]?.subject || ''
+  const topicSubjectQuestionTotal = subjectsForYear.find(s => s.subject.toLowerCase() === topicSubjectName.toLowerCase())?.questions || 0
+  const topicQuestionTotal = topic === 'All Topics'
+    ? topicFocusActive ? topicSubjectQuestionTotal : totalQuestions
+    : (topicCounts[topic] || 0)
+  const isTopicFocused = topicFocusActive || topic !== 'All Topics'
+  const focusedSubjects = !isTopicFocused
+    ? subjectsForYear
+    : subjectsForYear
+      .filter(subject => subject.subject.toLowerCase() === topicSubjectName.toLowerCase())
+      .map(subject => ({ ...subject, questions: topicQuestionTotal }))
+  const focusedTotalQuestions = topic === 'All Topics' && !topicFocusActive ? totalQuestions : topicQuestionTotal
+  const recommendedDuration = Math.max(1, Math.ceil((focusedTotalQuestions || 0) * 1.2) || 60)
+  const jambTotal = focusedTotalQuestions
 
   const QUESTION_COUNT_OPTIONS = [15, 40, 50] as const
   const effectiveQuestionCount = questionCount || jambTotal || 0
   const countExceedsBank = effectiveQuestionCount > 0 && jambTotal > 0 && effectiveQuestionCount > jambTotal
   const effectiveDuration = countExceedsBank ? recommendedDuration : duration
+
+  useEffect(() => {
+    if (topicFocusActive && subjectsForYear.length && !subjectsForYear.some(subject => subject.subject.toLowerCase() === topicSubject.toLowerCase())) {
+      setTopicFocusActive(false)
+      setTopicSubject('')
+      setTopic('All Topics')
+    } else if (topicFocusActive && topicSubject && topicSubject.toLowerCase() !== topicSubjectName.toLowerCase()) {
+      setTopicSubject(topicSubjectName)
+      setTopic('All Topics')
+    }
+  }, [topicFocusActive, topicSubject, topicSubjectName, subjectsForYear])
+
+  useEffect(() => {
+    let cancelled = false
+    const loadTopics = async () => {
+      if (!topicSubjectName) {
+        setTopicCounts({})
+        setTopicLoading(false)
+        return
+      }
+
+      setTopicLoading(true)
+      setTopicLoadError('')
+      const questionsById = new Map<string, { id: string | number; subject: string; topic?: string; year?: number }>()
+      const addQuestion = (question: { id: string | number; subject: string; topic?: string; year?: number }) => {
+        if (!question.subject || question.subject.toLowerCase() !== topicSubjectName.toLowerCase()) return
+        if (selectedYearNumbers.length && (!question.year || !selectedYearNumbers.includes(Number(question.year)))) return
+        questionsById.set(String(question.id), question)
+      }
+
+      try {
+        const [examCached, indexedCached] = await Promise.all([
+          testConfig.examId
+            ? loadCachedQuestions(String(testConfig.examId), [topicSubjectName], effectiveYear).catch(() => [])
+            : Promise.resolve([]),
+          getAllQuestions().catch(() => []),
+        ])
+        const cachedQuestions = examCached.length ? examCached : indexedCached
+        cachedQuestions.forEach(question => addQuestion({
+          id: question.id,
+          subject: question.subject,
+          topic: question.topic,
+          year: question.year,
+        }))
+      } catch (error) {
+        console.warn('Could not load cached topics', error)
+      }
+
+      if (navigator.onLine && testConfig.examId) {
+        try {
+          const query = new URLSearchParams({
+            examId: String(testConfig.examId),
+            subject: topicSubjectName,
+          })
+          if (effectiveYear && !/^all( years)?$/i.test(effectiveYear)) query.set('year', effectiveYear)
+          const payload = await apiRequest<unknown>(`/api/questions?${query.toString()}`)
+          const rows = Array.isArray(payload)
+            ? payload
+            : Array.isArray((payload as { questions?: unknown[] } | null)?.questions)
+              ? (payload as { questions: unknown[] }).questions
+              : []
+          questionsById.clear()
+          rows.forEach((value: unknown) => {
+            if (!value || typeof value !== 'object') return
+            const row = value as { id?: string | number; subject?: string; topic?: string; year?: number | string; question?: string }
+            if (row.id === undefined || !row.subject) return
+            addQuestion({
+              id: row.id,
+              subject: row.subject,
+              topic: row.topic,
+              year: Number(row.year) || undefined,
+            })
+          })
+        } catch (error) {
+          if (!questionsById.size) {
+            setTopicLoadError(error instanceof Error ? error.message : 'Could not load topics.')
+          }
+        }
+      }
+
+      if (cancelled) return
+      const counts: Record<string, number> = {}
+      questionsById.forEach(question => {
+        const name = String(question.topic || '').trim()
+        if (name && name.toLowerCase() !== 'all topics') {
+          counts[name] = (counts[name] || 0) + 1
+        }
+      })
+      setTopicCounts(counts)
+      setTopicLoading(false)
+    }
+
+    void loadTopics()
+    return () => { cancelled = true }
+  }, [topicSubjectName, testConfig.examId, effectiveYear, selectedYearNumbers])
+
+  useEffect(() => {
+    if (questionCount > 0 && jambTotal > 0 && questionCount > jambTotal) setQuestionCount(0)
+  }, [questionCount, jambTotal])
+
+  useEffect(() => {
+    if (!topicSheetOpen) {
+      setTopicSheetExpanded(false)
+      return
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTopicSheetOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [topicSheetOpen])
 
   useEffect(() => {
     if (effectiveYear !== year) setYear(effectiveYear)
@@ -157,6 +293,8 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       testConfig.mode !== mode ||
       testConfig.difficulty !== difficulty ||
       testConfig.topic !== topic ||
+      testConfig.topicSubject !== topicSubjectName ||
+      testConfig.topicFocus !== topicFocusActive ||
       testConfig.showAnswers !== (mode === 'practice')
     if (!shouldUpdate) return
     setTestConfig({
@@ -169,6 +307,8 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       mode,
       difficulty,
       topic,
+      topicSubject: topicSubjectName,
+      topicFocus: topicFocusActive,
       showAnswers: mode === 'practice',
       fromStudy: mode === 'practice' ? !!testConfig.fromStudy : false,
       examId: selectedExam?.id || testConfig.examId || testConfig.customExamId || '',
@@ -176,7 +316,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       subject: isJambFlow ? (lockedSubject || (testConfig as any).subject) : (testConfig as any).subject,
       selectedSubject: isJambFlow ? (lockedSubject || (testConfig as any).selectedSubject) : (testConfig as any).selectedSubject,
     })
-  }, [subjectsForYear, effectiveYear, totalQuestions, questionCount, effectiveDuration, duration, mode, difficulty, topic, selectedExam, year, lockedSubject, testConfig.year, testConfig.totalQuestions, testConfig.subjects])
+  }, [subjectsForYear, effectiveYear, totalQuestions, questionCount, effectiveDuration, duration, mode, difficulty, topic, topicSubjectName, topicFocusActive, selectedExam, year, lockedSubject, testConfig.year, testConfig.totalQuestions, testConfig.subjects, testConfig.topicSubject, testConfig.topicFocus])
 
   const timePerQuestion = useMemo(() => {
     const total = effectiveQuestionCount || jambTotal
@@ -184,42 +324,39 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
     return (effectiveDuration * 60 / total).toFixed(0)
   }, [effectiveDuration, effectiveQuestionCount, jambTotal])
 
-  const openTopicSheet = async () => {
-    if (!navigator.onLine) return;
-    const queryParams = new URLSearchParams();
-    if (testConfig.examId) queryParams.set('examId', String(testConfig.examId));
-    if (currentTopic) queryParams.set('subject', currentTopic);
-    if (testConfig.year && testConfig.year !== 'All Years' && testConfig.year !== 'All') queryParams.set('year', String(testConfig.year));
-    try {
-      const res = await fetch(`${API_URL}/api/questions?${queryParams}`, { credentials: 'include' });
-      const payload = await res.json();
-      const data = Array.isArray(payload) ? payload : Array.isArray((payload as any)?.questions) ? (payload as any).questions : [];
-      const mapped = data.map((d: any) => ({
-        id: String(d.id ?? `${currentTopic}-${String(d.question || '').slice(0, 40)}`),
-        subject: d.subject || currentTopic,
-        question: d.question,
-        imageUrl: d.imageUrl || d.image_url || undefined,
-        options: Array.isArray(d.options)? d.options : Object.values(d.options || {}),
-        answer: toAnswerIndex(d.answer ?? d.correctAnswer),
-        explanation: d.explanation || '',
-        topic: d.topic || ''
-      })).filter((m: any) => m.question && Array.isArray(m.options) && m.options.length > 0);
-      setFetched(mapped);
-    } catch (error) {
-      console.warn('Could not load questions for topic', error);
-      setFetched([]);
-    }
-  };
-
   const handleYearChange = (nextYear: string) => {
     yearAdjustedRef.current = ''
     setYear(nextYear)
   }
 
+  const handleTopicSelect = (nextTopic: string) => {
+    setTopic(nextTopic)
+    setTopicSubject(topicSubjectName)
+    setTopicFocusActive(true)
+    setTopicSheetOpen(false)
+  }
+
+  const handleTopicDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
+    topicDragStartRef.current = { y: event.clientY, expanded: topicSheetExpanded }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const handleTopicDragEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    const dragStart = topicDragStartRef.current
+    topicDragStartRef.current = null
+    if (!dragStart) return
+    const distance = event.clientY - dragStart.y
+    if (distance < -40) setTopicSheetExpanded(true)
+    else if (distance > 55) {
+      if (dragStart.expanded) setTopicSheetExpanded(false)
+      else setTopicSheetOpen(false)
+    }
+  }
+
   const handleContinue = () => {
-    const nextSubjects = subjectsForYear
-    const nextTotal = totalQuestions
-    if (!nextSubjects.length || nextTotal <= 0) return
+    const nextSubjects = focusedSubjects
+    const nextTotal = focusedTotalQuestions
+    if (!nextSubjects.length || nextTotal <= 0 || isTopicFocused && topicLoading) return
     const finalConfig: TestConfigType = {
       ...testConfig,
       mode,
@@ -227,6 +364,8 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       year: effectiveYear || year,
       difficulty,
       topic,
+      topicSubject: topicSubjectName,
+      topicFocus: topicFocusActive,
       showAnswers: mode === 'practice',
       fromStudy: mode === 'practice' ? !!testConfig.fromStudy : false,
       examId: selectedExam?.id || testConfig.examId || testConfig.customExamId || '',
@@ -257,6 +396,8 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       mode,
       difficulty,
       topic,
+      topicSubject: topicSubjectName,
+      topicFocus: topicFocusActive,
     }
     setDownloading(true)
     setDownloadMessage('')
@@ -278,7 +419,9 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
     ? lockedSubject || testConfig.examType || 'Exam'
     : selectedSubjectNames[0] || testConfig.examType || 'Exam'
   const hasQuestionYearData = allSubjects.some(s => typeof s === 'object' && s?.questionsByYear && Object.keys(s.questionsByYear || {}).length > 0)
-  const noAvailable = (hasQuestionYearData || availabilityKnown) && (!yearOptions.length || !subjectsForYear.length || totalQuestions <= 0)
+  const noAvailable =
+    ((hasQuestionYearData || availabilityKnown) && (!yearOptions.length || !subjectsForYear.length || totalQuestions <= 0)) ||
+    (isTopicFocused && !topicLoading && focusedTotalQuestions <= 0)
 
   return (
     <div className="config-page">
@@ -340,7 +483,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
               <h2>Number of questions</h2>
               <div className="mobile-choice-grid mobile-question-grid">
                 {[15, 30, 40, 50].map(count => {
-                  const disabled = jambTotal > 0 && count > jambTotal
+                  const disabled = (isTopicFocused && topicLoading) || (jambTotal > 0 && count > jambTotal)
                   return (
                     <button
                       type="button"
@@ -378,6 +521,18 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
               </div>
             </section>
 
+            <section className="mobile-config-section">
+              <button
+                type="button"
+                className="focus-btn topic-picker-launch"
+                aria-label={`Focus on a topic. Current selection: ${topic}`}
+                aria-haspopup="dialog"
+                onClick={() => setTopicSheetOpen(true)}
+              >
+                Focus on a topic
+                <span>{topic} · {topicLoading ? 'Loading topics' : `${focusedTotalQuestions} questions`}</span>
+              </button>
+            </section>
 
             {noAvailable && <p className="mobile-config-error" role="alert">No questions are available for the selected subjects in any year. Go back and choose different subjects.</p>}
 
@@ -401,7 +556,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
 
           <footer className="mobile-config-footer">
             <div className="mobile-config-summary">{effectiveQuestionCount || jambTotal || 0} questions <span>·</span> {effectiveDuration} min</div>
-            <button className="mobile-start-btn" onClick={handleContinue} disabled={noAvailable || !subjectsForYear.length || totalQuestions <= 0}>
+            <button className="mobile-start-btn" onClick={handleContinue} disabled={noAvailable || !focusedSubjects.length || focusedTotalQuestions <= 0 || isTopicFocused && topicLoading}>
               <Check size={18}/> {mode === 'exam' ? 'Start exam' : 'Start practice'}
             </button>
           </footer>
@@ -438,7 +593,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
         <h3><Grid3X3 size={14}/> Number of Questions</h3>
         <div className="count-options">
           {QUESTION_COUNT_OPTIONS.map(n => {
-            const disabled = jambTotal > 0 && n > jambTotal
+            const disabled = (isTopicFocused && topicLoading) || (jambTotal > 0 && n > jambTotal)
             return (
               <button key={n} className={`count-option ${questionCount === n ? 'active' : ''} ${disabled ? 'disabled' : ''}`} onClick={() => setQuestionCount(questionCount === n ? 0 : n)} disabled={disabled}>
                 <div className="count-num">{n}</div>
@@ -465,7 +620,10 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
         </div>
       </div>
 
-      <button className="focus-btn" aria-label="Focus on a topic" onClick={openTopicSheet(testConfig.topic || 'All Topics')}>Focus on a topic</button>
+      <button type="button" className="focus-btn topic-picker-launch" aria-label={`Focus on a topic. Current selection: ${topic}`} aria-haspopup="dialog" onClick={() => setTopicSheetOpen(true)}>
+        Focus on a topic
+        <span>{topic} · {topicLoading ? 'Loading topics' : `${focusedTotalQuestions} questions`}</span>
+      </button>
 
       <div className="config-card">
         <h3><Clock size={14}/> Test duration</h3>
@@ -484,7 +642,11 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
    {yearOptions.length ? yearOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>) : <option value="">No available years</option>}
 </select>}</div>
         <div className="config-row"><label>Difficulty</label><select className="config-select small" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="General">General</option><option value="Easy">Easy</option><option value="Normal">Normal</option><option value="Hard">Hard</option></select></div>
-        <button className="focus-btn" aria-label="Focus on a topic" onClick={openTopicSheet(testConfig.topic || 'All Topics')}>Focus on a topic</button>      </div>
+        <button type="button" className="focus-btn topic-picker-launch" aria-label={`Focus on a topic. Current selection: ${topic}`} aria-haspopup="dialog" onClick={() => setTopicSheetOpen(true)}>
+          Focus on a topic
+          <span>{topic} · {topicLoading ? 'Loading topics' : `${focusedTotalQuestions} questions`}</span>
+        </button>
+      </div>
 
           <div className="config-card">
             <h3><Download size={14}/> Offline access</h3>
@@ -497,8 +659,66 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
           </div>
 
           {noAvailable && <div className="config-card" style={{borderColor:'var(--danger, #7f1d1d)', color:'var(--danger-text, #fca5a5)'}}>No questions are available for the selected subjects in any year. Go back and choose different subjects.</div>}
-      <button className="continue-btn" onClick={handleContinue} disabled={noAvailable || !subjectsForYear.length || totalQuestions <= 0}><Check size={18}/> START EXAM</button>
+      <button className="continue-btn" onClick={handleContinue} disabled={noAvailable || !focusedSubjects.length || focusedTotalQuestions <= 0 || isTopicFocused && topicLoading}><Check size={18}/> START EXAM</button>
       </div>
+      {topicSheetOpen && (
+        <div className="topic-picker-backdrop" onClick={event => {
+          if (event.target === event.currentTarget) setTopicSheetOpen(false)
+        }}>
+          <section
+            className={`topic-picker-sheet${topicSheetExpanded ? ' expanded' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="topic-picker-title"
+            onClick={event => event.stopPropagation()}
+          >
+            <div
+              className="topic-picker-drag-area"
+              onPointerDown={handleTopicDragStart}
+              onPointerUp={handleTopicDragEnd}
+              onPointerCancel={() => { topicDragStartRef.current = null }}
+              aria-label="Drag to expand or close the topic selector"
+            >
+              <span className="topic-picker-drag-handle" />
+            </div>
+            <header className="topic-picker-header">
+              <div>
+                <h2 id="topic-picker-title">Focus on a topic</h2>
+                <p>{topicSubjectName || 'Selected subject'}</p>
+              </div>
+              <button type="button" className="topic-picker-close" onClick={() => setTopicSheetOpen(false)} aria-label="Close topic selector">×</button>
+            </header>
+            <div className="topic-picker-options">
+              <button
+                type="button"
+                className={`topic-picker-option${topic === 'All Topics' ? ' selected' : ''}`}
+                aria-pressed={topic === 'All Topics'}
+                onClick={() => handleTopicSelect('All Topics')}
+              >
+                <span><strong>All Topics</strong><small>Every topic in {topicSubjectName || 'this subject'}</small></span>
+                <span className="topic-picker-count">{topicSubjectQuestionTotal} Qs</span>
+                {topic === 'All Topics' && <Check size={17} />}
+              </button>
+              {topicLoading && <p className="topic-picker-message">Loading topics and question counts...</p>}
+              {!topicLoading && topicLoadError && !Object.keys(topicCounts).length && <p className="topic-picker-message" role="alert">{topicLoadError}</p>}
+              {!topicLoading && !topicLoadError && !Object.keys(topicCounts).length && <p className="topic-picker-message">No individual topics are available for this subject.</p>}
+              {Object.entries(topicCounts).sort(([a], [b]) => a.localeCompare(b)).map(([name, count]) => (
+                <button
+                  type="button"
+                  key={name}
+                  className={`topic-picker-option${topic === name ? ' selected' : ''}`}
+                  aria-pressed={topic === name}
+                  onClick={() => handleTopicSelect(name)}
+                >
+                  <span><strong>{name}</strong></span>
+                  <span className="topic-picker-count">{count} Qs</span>
+                  {topic === name && <Check size={17} />}
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }

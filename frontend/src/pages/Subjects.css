@@ -208,7 +208,7 @@
   justify-content: center;
   flex-shrink: 0;
   background: transparent;
-  color: #aeb1b6;
+  color: #1E5EFF;
   transition: 0.15s;
 }
 
@@ -220,7 +220,7 @@
 
 .subject-card.selected .subject-icon-wrap {
   background: transparent;
-  color: #e1e4e8;
+  color: #1E5EFF;
 }
 
 .subject-details {
@@ -255,10 +255,26 @@
   display: none;
 }
 
-.subject-card.selected.checkbox {
+.subject-card.selected .checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 6px;
   background: #1d4be3;
-  border-color: #1d4be3;
+  border: 1px solid #1d4be3;
   color: #fff;
+}
+
+.jamb-page .subject-card.selected .checkbox {
+  display: none;
+}
+
+.subject-card.locked {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .subject-chevron {

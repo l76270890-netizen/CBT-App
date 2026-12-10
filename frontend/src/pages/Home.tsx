@@ -288,10 +288,7 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
                 Browse practice paths
                 <ArrowRight size={15} />
               </button>
-              <button type="button" onClick={() => setActivePage('practiceHistory')} className="hero-history-btn">
-                Practice history
-                <span>{serverHistoryCount + localHistoryCount}</span>
-              </button>
+             
             </div>
           </div>
           <div className="hero-slide-controls">

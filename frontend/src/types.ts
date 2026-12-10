@@ -20,6 +20,8 @@ export type TestConfigType = {
   difficulty: string
   showAnswers: boolean
   topic: string
+  topicSubject?: string
+  topicFocus?: boolean
   examId?: string
   customExamId?: string
   customTitle?: string

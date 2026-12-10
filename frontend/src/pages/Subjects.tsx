@@ -1,5 +1,24 @@
-import { useState, useEffect, useMemo } from 'react'
-import { BookOpen, Calculator, Globe2, Library, Cross, HandCoins, NotebookText, Landmark, ArrowLeft, Search, Check, ChevronRight } from 'lucide-react'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import {
+  Atom,
+  BookOpen,
+  BookText,
+  Calculator,
+  ChartNoAxesCombined,
+  Cross,
+  Dna,
+  FlaskConical,
+  Globe2,
+  Landmark,
+  Monitor,
+  ReceiptText,
+  Sprout,
+  Store,
+  ArrowLeft,
+  Search,
+  Check,
+  ChevronRight,
+} from 'lucide-react'
 import './Subjects.css'
 import { apiRequest, asArray } from '../api'
 import { loadCachedSubjectAvailability } from '../offline/questions'
@@ -30,6 +49,12 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
   const [selectionError, setSelectionError] = useState("")
   const [validatingSubjects, setValidatingSubjects] = useState(false)
   const [recentlyAttempted, setRecentlyAttempted] = useState<SubjectItem[]>([])
+  const [recentLoaded, setRecentLoaded] = useState(false)
+  const [recentTouched, setRecentTouched] = useState(false)
+  const recentInitializedRef = useRef(false)
+  // All Subjects stays inactive until the student interacts with the
+  // auto-selected recently attempted subjects (or there are none).
+  const allSubjectsLocked = !isJamb && (!recentLoaded || (recentlyAttempted.length > 0 && !recentTouched))
   const subjectCacheKey = `examcore:subjects:${examTypeValue}`
   const readCachedSubjects = (): string[] => {
     try {
@@ -43,18 +68,36 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
     if (names.length) localStorage.setItem(subjectCacheKey, JSON.stringify(names))
   }
 
-  const iconMap: any = {
-    'Use of English': BookOpen, 'English Language': BookOpen, 'English': BookOpen,
-    'Mathematics': Calculator, 'Maths': Calculator,
-    'Biology': Globe2, 'Chemistry': Globe2, 'Physics': Globe2,
-    'Geography': Globe2,
-    'Government': Landmark,
-    'Christian Religious Studies': Cross,
-    'Commerce': HandCoins,
-    'Principles of Accounting': NotebookText,
-    'Economics': HandCoins, 'Literature': Library,
-    'Literature in English': Library,
+  const iconMap: Record<string, typeof Atom> = {
+    'physics': Atom,
+    'principles of accounts': ReceiptText,
+    'principles of accounting': ReceiptText,
+    'accounting': ReceiptText,
+    'poa': ReceiptText,
+    'mathematics': Calculator,
+    'maths': Calculator,
+    'math': Calculator,
+    'use of english': BookOpen,
+    'english language': BookOpen,
+    'english': BookOpen,
+    'geography': Globe2,
+    'commerce': Store,
+    'literature': BookText,
+    'literature in english': BookText,
+    'economics': ChartNoAxesCombined,
+    'government': Landmark,
+    'crs': Cross,
+    'crk': Cross,
+    'christian religious studies': Cross,
+    'christian religious knowledge': Cross,
+    'chemistry': FlaskConical,
+    'agricultural science': Sprout,
+    'agriculture': Sprout,
+    'computer science': Monitor,
+    'computer studies': Monitor,
+    'biology': Dna,
   }
+  const subjectIcon = (subject: string) => iconMap[subject.trim().toLowerCase()] || BookOpen
 
   useEffect(() => {
     const fetchSubjects = async () => {
@@ -63,6 +106,9 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
       setSubjects([])
       setSelectedSubjects([])
       setSearch("")
+      setRecentTouched(false)
+      setRecentLoaded(false)
+      recentInitializedRef.current = false
       try {
         const configured = configuredSubjects
           .map(subject => typeof subject === 'string' ? subject : subject?.subject || subject?.name || '')
@@ -136,6 +182,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
   useEffect(() => {
     if (!subjects.length) {
       setRecentlyAttempted([])
+      setRecentLoaded(false)
       return
     }
 
@@ -203,6 +250,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
         .map(([key]) => canonicalSubjects.get(key))
         .filter((subject): subject is SubjectItem => !!subject)
       setRecentlyAttempted(recent)
+      setRecentLoaded(true)
     }
 
     void loadRecentSubjects()
@@ -217,6 +265,26 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
       window.removeEventListener('examcore:attempt-saved', refresh)
     }
   }, [subjects, user?.user_id])
+
+  // Auto-select recently attempted subjects once history has loaded for this
+  // subjects list, so they enter ticked and are included when the exam starts.
+  // Runs once only: later focus/online refreshes must not re-select subjects
+  // the student deliberately deselected. JAMB keeps its single-tap flow.
+  useEffect(() => {
+    if (isJamb || recentInitializedRef.current || !recentLoaded) return
+    recentInitializedRef.current = true
+    if (!recentlyAttempted.length) return
+    const seen = new Set<string>()
+    const initial: SubjectItem[] = []
+    const seed = isCbt ? recentlyAttempted : [...subjects.filter(s => s.required), ...recentlyAttempted]
+    for (const item of seed) {
+      const key = item.subject.trim().toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      initial.push(item)
+    }
+    setSelectedSubjects(initial.slice(0, maxSubjects))
+  }, [isJamb, isCbt, maxSubjects, recentLoaded, recentlyAttempted, subjects])
 
   const filtered = useMemo(() => { if (!search) return subjects; return subjects.filter(s => s.subject.toLowerCase().includes(search.toLowerCase())) }, [search, subjects])
   const toggleSubject = (subjectData: SubjectItem) => {
@@ -256,6 +324,16 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
       }
       setSelectedSubjects([...selectedSubjects, subjectData])
     }
+  }
+  const toggleRecentSubject = (subjectData: SubjectItem) => {
+    // Any tap on a recently attempted card unlocks All Subjects, even for a
+    // required subject that stays selected.
+    setRecentTouched(true)
+    toggleSubject(subjectData)
+  }
+  const toggleAllSubject = (subjectData: SubjectItem) => {
+    if (allSubjectsLocked) return
+    toggleSubject(subjectData)
   }
   const handleContinue = async () => {
     if (selectedSubjects.length === 0) return
@@ -345,10 +423,10 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
                   {recentlyAttempted
                     .filter(item => item.subject.toLowerCase().includes(search.toLowerCase()))
                     .map((item) => {
-                      const Icon = iconMap[item.subject] || BookOpen
+                      const Icon = subjectIcon(item.subject)
                       const selected = isSelected(item.subject)
                       return (
-                        <button key={`recent-${item.subject}`} type="button" className={`subject-card ${selected ? 'selected' : ''} ${item.required ? 'required' : ''}`} aria-pressed={selected} onClick={() => toggleSubject(item)}>
+                        <button key={`recent-${item.subject}`} type="button" className={`subject-card ${selected ? 'selected' : ''} ${item.required ? 'required' : ''}`} aria-pressed={selected} onClick={() => toggleRecentSubject(item)}>
                           <span className="subject-icon-wrap"><Icon size={20} /></span>
                           <span className="subject-details"><span className="subject-name">{item.subject}{item.required && <span className="required-badge">REQUIRED</span>}</span>{!isJamb && <span className="subject-meta">{item.questions} Questions{!isCbt && <> • {item.years}</>}</span>}</span>
                           <span className="checkbox" aria-hidden="true">{selected && <Check size={14} />}</span>
@@ -366,10 +444,10 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
               {filtered.length ? (
                 <div className="subject-list">
                   {filtered.map((item) => {
-                    const Icon = iconMap[item.subject] || BookOpen
+                    const Icon = subjectIcon(item.subject)
                     const selected = isSelected(item.subject)
                     return (
-                      <button key={item.subject} type="button" className={`subject-card ${selected ? 'selected' : ''} ${item.required ? 'required' : ''}`} aria-pressed={selected} onClick={() => toggleSubject(item)}>
+                      <button key={item.subject} type="button" className={`subject-card ${selected ? 'selected' : ''} ${item.required ? 'required' : ''} ${allSubjectsLocked ? 'locked' : ''}`} aria-pressed={selected} aria-disabled={allSubjectsLocked || undefined} onClick={() => toggleAllSubject(item)}>
                         <span className="subject-icon-wrap"><Icon size={20} /></span>
                         <span className="subject-details"><span className="subject-name">{item.subject}{item.required && <span className="required-badge">REQUIRED</span>}</span>{!isJamb && <span className="subject-meta">{item.questions} Questions{!isCbt && <> • {item.years}</>}</span>}</span>
                         <span className="checkbox" aria-hidden="true">{selected && <Check size={14} />}</span>
