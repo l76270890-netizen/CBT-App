@@ -372,19 +372,17 @@ body {
   box-sizing: border-box;
   display: flex;
   min-width: 0;
-  min-height: 14px;
-  height: 76%;
+  min-height: 92px;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 10px;
+  gap: 10px;
+  padding: 14px;
   border: 1px solid #454545;
   border-radius: 12px;
   background: #292a2b;
   text-align: center;
 }
-
-
 
 .stat-icon {
   width: 32px;
@@ -393,72 +391,76 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 0 10px;
+  flex: 0 0 auto;
+  margin: 0;
 }
 
 .stat-icon.blue {
   background: #dbeafe;
   color: #1d4be3;
-  margin-top: 10px;
-  width: 46px;
-  height: 53px;
-  box-sizing: border-box;
-  border: 1px solid #454545;
-  border-radius: 12px;
-  text-align: center;
+  width: 42px;
+  height: 42px;
 }
 
 .stat-icon.green {
   background: #dcfce7;
   color: #16a34a;
-  width: 46px;
-  height: 53px;
-  box-sizing: border-box;
-  border: 1px solid #454545;
-  border-radius: 12px;
-  text-align: center;
-  margin-top: 10px;
-
+  width: 42px;
+  height: 42px;
 }
 
 .stat-icon.gold {
   background: #fef9c3;
   color: #ca8a04;
-  width: 46px;
-  height: 53px;
-  box-sizing: border-box;
-  border: 1px solid #454545;
-  border-radius: 12px;
-  text-align: center;
-  margin-top: 10px;
+  width: 42px;
+  height: 42px;
 }
 
 .stat-icon.red {
   background: #fee2e2;
   color: #dc2626;
-  width: 46px;
-  height: 53px;
-  box-sizing: border-box;
-  border: 1px solid #454545;
-  border-radius: 12px;
-  text-align: center;
-  width: 49px;
-  height: 56px;
-  box-sizing: border-box;
-  border: 1px solid #454545;
-  border-radius: 12px;
-  text-align: center;
-  margin-top: 10px;
+  width: 42px;
+  height: 42px;
 }
 
-.stats-card h2 {
-  font-size: 30px;
+.stat-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.stat-copy > span {
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.stat-copy h2 {
+  font-size: 26px;
   font-weight: 700;
   color: #fff;
-  margin: 0 0 4px;
+  margin: 0;
+  white-space: nowrap;
 }
 
-.stats-card span {
+.stat-copy h2 em {
+  font-size: 12px;
+  font-style: normal;
+  color: #cbd5e1;
+}
+
+.stat-copy small {
+  margin-top: 3px;
+  color: #969aa3;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.stats-card > span {
   font-size: 11px;
   color: #9b9b9b;
   text-transform: uppercase;
@@ -684,47 +686,85 @@ body {
 }
 
 @media (max-width: 767px) {
+  .home-welcome-row {
+    align-items: center;
+  }
+
+  .home-welcome-row .home-subtitle {
+    margin-bottom: 0;
+  }
+
+  .home-explore-btn {
+    min-width: 42px;
+    width: 42px;
+    padding: 0;
+    font-size: 0;
+  }
+
   .home-container .stats-grid1 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .home-container .stats-card {
-    min-height: 70px;
-    width: 80px;
-    flex-direction: column;
+    min-height: 82px;
+    width: 100%;
+    flex-direction: row;
     align-items: center;
-    justify-content: center;
-    gap: 0;
-    padding: 4px 4px;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 11px 10px;
     border-radius: 12px;
-    position: relative;
-    left: 4px;
-    text-align: center;
+    text-align: left;
   }
 
   .home-container .stats-card .stat-icon {
-    width: 26px;
-    height: 26px;
-    flex: 0 0 26px;
-    margin: 0 0 5px;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    margin: 0;
   }
 
-  .home-container .stats-card h2 {
+  .home-container .stats-card .stat-copy h2 {
     min-width: 0;
-    margin: 0 0 3px;
-    font-size: 15px;
+    margin: 0;
+    font-size: 20px;
     white-space: nowrap;
-
   }
 
-  .home-container .stats-card span {
+  .home-container .stats-card .stat-copy > span {
     flex: 0 1 auto;
+    margin: 0 0 3px;
     font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.1px;
     line-height: 1.15;
-    text-align: center;
+    text-align: left;
+  }
+
+  .home-container .stats-card .stat-copy small {
+    display: none;
+  }
+
+  .home-header {
+    height: 230px;
+  }
+
+  .home-header .header-content-exam {
+    max-width: 82%;
+    padding: 18px 16px;
+  }
+
+  .home-header .header-content-exam h2 {
+    font-size: 22px;
+  }
+
+  .hero-description {
+    max-width: 250px;
+  }
+
+  .hero-history-btn {
+    display: none;
   }
 
   .mobile-home-mode-section {
