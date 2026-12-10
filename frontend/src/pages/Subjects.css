@@ -386,3 +386,11 @@
   }
 
 }
+
+@media (min-width: 768px) {
+  .exams-page1 {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+}

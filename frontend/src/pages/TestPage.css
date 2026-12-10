@@ -612,6 +612,11 @@
     border-right: 0;
     border-left: 0;
   }
+
+  .grid-modal {
+    width: calc(100vw - 40px);
+    max-width: none;
+  }
 }
 
 [data-theme="light"] .test-title { color: var(--text-main) !important; }
