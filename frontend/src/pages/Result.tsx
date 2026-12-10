@@ -203,7 +203,7 @@ const selectedSubjectWrong = Math.max(0, selectedSubjectTotal - selectedSubjectS
 <div className="result-actions">
   <button
     type="button"
-    className="result-action secondary"
+    className="result-action secondary retake-btn"
     onClick={() => {
       if (setTestConfig) {
         setTestConfig({
