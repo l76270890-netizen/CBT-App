@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
+import BottomSheetTopicPopup from '../pages/BottomSheetTopicPopup'
 import { ArrowLeft, Clock, Timer, BookCheck, GraduationCap, Check, Download, Loader2, Grid3X3, Pencil, ChevronDown, Layers } from 'lucide-react'
 import type { TestConfigType } from '../types'
 import { downloadQuestionsForTest } from '../offline/questions'
@@ -183,6 +184,33 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
     return (effectiveDuration * 60 / total).toFixed(0)
   }, [effectiveDuration, effectiveQuestionCount, jambTotal])
 
+  const openTopicSheet = async () => {
+    if (!navigator.onLine) return;
+    const queryParams = new URLSearchParams();
+    if (testConfig.examId) queryParams.set('examId', String(testConfig.examId));
+    if (currentTopic) queryParams.set('subject', currentTopic);
+    if (testConfig.year && testConfig.year !== 'All Years' && testConfig.year !== 'All') queryParams.set('year', String(testConfig.year));
+    try {
+      const res = await fetch(`${API_URL}/api/questions?${queryParams}`, { credentials: 'include' });
+      const payload = await res.json();
+      const data = Array.isArray(payload) ? payload : Array.isArray((payload as any)?.questions) ? (payload as any).questions : [];
+      const mapped = data.map((d: any) => ({
+        id: String(d.id ?? `${currentTopic}-${String(d.question || '').slice(0, 40)}`),
+        subject: d.subject || currentTopic,
+        question: d.question,
+        imageUrl: d.imageUrl || d.image_url || undefined,
+        options: Array.isArray(d.options)? d.options : Object.values(d.options || {}),
+        answer: toAnswerIndex(d.answer ?? d.correctAnswer),
+        explanation: d.explanation || '',
+        topic: d.topic || ''
+      })).filter((m: any) => m.question && Array.isArray(m.options) && m.options.length > 0);
+      setFetched(mapped);
+    } catch (error) {
+      console.warn('Could not load questions for topic', error);
+      setFetched([]);
+    }
+  };
+
   const handleYearChange = (nextYear: string) => {
     yearAdjustedRef.current = ''
     setYear(nextYear)
@@ -350,19 +378,6 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
               </div>
             </section>
 
-            <section className="mobile-config-section mobile-topic-section">
-              <div>
-                <h2>Focus on a topic</h2>
-                <p>Choose what you want to practise</p>
-              </div>
-              <div className="mobile-topic-control">
-                <select className="mobile-topic-select" value={topic} onChange={event => setTopic(event.target.value)} aria-label="Focus on a topic">
-                  <option value="All Topics">All Topics</option>
-                  <option value="Random">Random Mix</option>
-                </select>
-                <span className="mobile-topic-icons" aria-hidden="true"><ChevronDown size={18} /><Layers size={22} /></span>
-              </div>
-            </section>
 
             {noAvailable && <p className="mobile-config-error" role="alert">No questions are available for the selected subjects in any year. Go back and choose different subjects.</p>}
 
@@ -467,8 +482,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
    {yearOptions.length ? yearOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>) : <option value="">No available years</option>}
 </select>}</div>
         <div className="config-row"><label>Difficulty</label><select className="config-select small" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="General">General</option><option value="Easy">Easy</option><option value="Normal">Normal</option><option value="Hard">Hard</option></select></div>
-        <div className="config-row"><label>Topic</label><select className="config-select small" value={topic} onChange={(e) => setTopic(e.target.value)}><option value="All Topics">All Topics</option><option value="Random">Random Mix</option></select></div>
-      </div>
+        <button className="focus-btn" aria-label="Focus on a topic" onClick={openTopicSheet(testConfig.topic || 'All Topics')}>Focus on a topic</button>      </div>
 
           <div className="config-card">
             <h3><Download size={14}/> Offline access</h3>

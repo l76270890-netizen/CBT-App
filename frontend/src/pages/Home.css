@@ -431,7 +431,7 @@ body {
   text-align: left;
 }
 
-.stat-copy > span {
+.stat-copy>span {
   margin-bottom: 4px;
   font-size: 10px;
   font-weight: 800;
@@ -460,7 +460,7 @@ body {
   white-space: nowrap;
 }
 
-.stats-card > span {
+.stats-card>span {
   font-size: 11px;
   color: #9b9b9b;
   text-transform: uppercase;
@@ -732,7 +732,7 @@ body {
     white-space: nowrap;
   }
 
-  .home-container .stats-card .stat-copy > span {
+  .home-container .stats-card .stat-copy>span {
     flex: 0 1 auto;
     margin: 0 0 3px;
     font-size: 8px;
@@ -803,6 +803,35 @@ body {
     font: inherit;
     cursor: pointer;
     transition: filter 150ms ease, transform 150ms ease;
+  }
+
+
+  .stat-icon.blue {
+    background: #dbeafe;
+    color: #1d4be3;
+    width: 42px;
+    height: 42px;
+  }
+
+  .stat-icon.green {
+    background: #dcfce7;
+    color: #16a34a;
+    width: 42px;
+    height: 42px;
+  }
+
+  .stat-icon.gold {
+    background: #fef9c3;
+    color: #ca8a04;
+    width: 42px;
+    height: 42px;
+  }
+
+  .stat-icon.red {
+    background: #fee2e2;
+    color: #dc2626;
+    width: 42px;
+    height: 42px;
   }
 
   .home-mode-card.jamb {

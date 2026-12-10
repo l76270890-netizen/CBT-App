@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, BookOpen } from 'lucide-react'
 import QuestionImage from '../components/QuestionImage'
 import './Review.css'
@@ -6,7 +6,6 @@ import { answerLetter, toAnswerIndex } from '../answerUtils'
 
 type Props = { setActivePage: (page: string) => void }
 type ReviewEntry = { question: any; index: number }
-const ALL_SUBJECTS = '__all__'
 
 export default function Review({ setActivePage }: Props) {
   const [result] = useState<any>(() => {
@@ -18,6 +17,7 @@ export default function Review({ setActivePage }: Props) {
   sessionStorage.removeItem('reviewSubject')
   return saved || ''
 })
+  const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null)
 
   if (!result) return <div className="review-page review-loading">Loading review...</div>
 
@@ -46,10 +46,30 @@ export default function Review({ setActivePage }: Props) {
     ...configuredSubjects.filter((subject: string) => subjectGroups.has(subject)),
     ...Array.from(subjectGroups.keys()).filter(subject => !configuredSubjects.includes(subject)),
   ]
-  const selectedSubject = activeSubject === ALL_SUBJECTS
-    ? ALL_SUBJECTS
-    : subjectNames.includes(activeSubject) ? activeSubject : subjectNames[0] || ALL_SUBJECTS
-  const visibleSubjects = selectedSubject === ALL_SUBJECTS ? subjectNames : [selectedSubject]
+  const selectedSubject = subjectNames.includes(activeSubject) ? activeSubject : subjectNames[0] || ''
+  const visibleEntries = selectedSubject ? subjectGroups.get(selectedSubject) || [] : []
+
+  useEffect(() => {
+    setHighlightedIndex(null)
+  }, [selectedSubject])
+
+  useEffect(() => {
+    if (highlightedIndex === null) return
+    const timeoutId = window.setTimeout(() => setHighlightedIndex(null), 1800)
+    return () => window.clearTimeout(timeoutId)
+  }, [highlightedIndex])
+
+  const goToQuestion = (subjectIndex: number) => {
+    const entry = visibleEntries[subjectIndex]
+    if (!entry) return
+    setHighlightedIndex(entry.index)
+    window.requestAnimationFrame(() => {
+      document.getElementById(`review-question-${entry.index}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      })
+    })
+  }
 
   const getAnswerState = ({ question, index }: ReviewEntry) => {
     const options = Array.isArray(question?.options) ? question.options : []
@@ -77,14 +97,6 @@ export default function Review({ setActivePage }: Props) {
       </header>
 
       <nav className="review-subject-tabs" aria-label="Filter answers by subject">
-        <button
-          type="button"
-          className={`review-subject-tab ${selectedSubject === ALL_SUBJECTS ? 'active' : ''}`}
-          onClick={() => setActiveSubject(ALL_SUBJECTS)}
-          aria-pressed={selectedSubject === ALL_SUBJECTS}
-        >
-          All Subjects
-        </button>
         {subjectNames.map(subject => (
           <button
             type="button"
@@ -98,8 +110,30 @@ export default function Review({ setActivePage }: Props) {
         ))}
       </nav>
 
+      {selectedSubject && visibleEntries.length > 0 && (
+        <div className="review-go-to-row">
+          <label htmlFor="review-go-to-question">Go To Question</label>
+          <select
+            id="review-go-to-question"
+            className="review-go-to-select"
+            value=""
+            onChange={event => {
+              if (event.target.value !== '') goToQuestion(Number(event.target.value))
+            }}
+            aria-label="Go to a question"
+          >
+            <option value="" disabled>Select question</option>
+            {visibleEntries.map((_, subjectIndex) => (
+              <option key={subjectIndex} value={subjectIndex}>
+                Question {subjectIndex + 1}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <main className="review-list">
-        {visibleSubjects.map(subject => {
+        {[selectedSubject].filter(Boolean).map(subject => {
           const entries = subjectGroups.get(subject) || []
           const correctCount = entries.reduce((total, entry) => total + (getAnswerState(entry).isCorrect ? 1 : 0), 0)
           return (
@@ -122,7 +156,11 @@ export default function Review({ setActivePage }: Props) {
                 } = getAnswerState(entry)
 
                 return (
-                  <article className="review-card" key={question.id ?? index}>
+                  <article
+                    id={`review-question-${index}`}
+                    className={`review-card ${highlightedIndex === index ? 'review-card-highlighted' : ''}`}
+                    key={question.id ?? index}
+                  >
                     <div className="review-q-header">
                       <h3>Question {subjectIndex + 1}</h3>
                       <span className={`review-status ${!hasCorrectAnswer ? 'unavailable' : isCorrect ? 'correct' : 'wrong'}`}>

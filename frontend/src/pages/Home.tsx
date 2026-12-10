@@ -262,12 +262,7 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
         <div className="home-welcome-copy">
           <p className="home-date"><span aria-hidden="true"></span>{todayLabel}</p>
           <h1 className="home-title">Welcome back, <span>{user?.username || 'Student'}</span></h1>
-          <p className="home-subtitle">Ready to make progress today?</p>
         </div>
-        <button type="button" className="home-explore-btn" onClick={() => setActivePage('exams')}>
-          Explore exams
-          <ArrowRight size={16} />
-        </button>
       </div>
        <section className="home-header" aria-label="Featured study images" onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)}>
           <div className="hero-slides" aria-live="off">
