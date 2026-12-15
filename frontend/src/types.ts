@@ -38,6 +38,8 @@ export type TestConfigType = {
   jambLockedSelection?: boolean
   /** Fixed per-subject question quotas (CBT skips the configuration page). */
   subjectQuotas?: Record<string, number>
+  /** Set only for the Daily Challenge run; `date` is the YYYY-MM-DD challenge key. */
+  dailyChallenge?: { date: string }
 }
 
 export type Question = {

@@ -1,0 +1,204 @@
+.daily-page {
+  background: #121212;
+  min-height: 10vh;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px 16px 90px;
+  box-sizing: border-box;
+}
+
+.daily-streak-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.daily-streak-chip,
+.daily-date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 999px;
+  background: #1e1e1e;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.daily-streak-chip {
+  color: #ffb020;
+}
+
+.daily-loading {
+  color: #8f9091;
+  font-size: 14px;
+  padding: 24px 0;
+}
+
+.daily-card {
+  background: #1e1e1e;
+  border: 1px solid #2a2a2a;
+  border-radius: 16px;
+  padding: 28px 20px;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.daily-card h2 {
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  margin: 10px 0 8px;
+}
+
+.daily-card p {
+  color: #8f9091;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 auto;
+  max-width: 480px;
+}
+
+.daily-card-icon,
+.daily-completed-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: #8b5cfc;
+  color: #fff;
+}
+
+.daily-completed-icon {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.daily-score {
+  color: #fff !important;
+  font-size: 44px !important;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.daily-score span {
+  color: #8f9091;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.daily-performance {
+  color: #fff !important;
+  font-weight: 700;
+}
+
+.daily-meta {
+  margin-top: 10px !important;
+  font-size: 12.5px !important;
+}
+
+.daily-primary-btn {
+  margin-top: 20px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 12px;
+  background: #1d4be3;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.daily-primary-btn:hover {
+  filter: brightness(1.08);
+}
+
+.daily-primary-btn:active {
+  transform: scale(0.98);
+}
+
+.daily-review-list {
+  margin-top: 20px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.daily-review-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  background: #121212;
+}
+
+.daily-review-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.daily-review-row.correct .daily-review-mark {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.daily-review-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.daily-review-copy strong {
+  color: #fff;
+  font-size: 12px;
+}
+
+.daily-review-copy span {
+  color: #8f9091;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.daily-history h3 {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  margin: 0 0 10px;
+}
+
+.daily-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  background: #1e1e1e;
+  margin-bottom: 8px;
+  color: #8f9091;
+  font-size: 13px;
+}
+
+.daily-history-row strong {
+  color: #fff;
+  white-space: nowrap;
+}

@@ -10,6 +10,7 @@ import { getAllQuestions, putQuestion } from '../offline/indexedDB'
 import { saveOfflineAttempt, saveDraft, loadDraft, clearDraft, saveExamResult } from '../offline/attempts'
 import { syncPendingAttempts } from '../offline/sync'
 import { loadStudyQuestions, queueStudyActivity } from '../offline/study'
+import { currentUserId, getDailyCompletion, loadDailyStartedAt, recordDailyCompletion } from '../offline/daily'
 import { queueNovelAttempt } from '../novelStore'
 import { toAnswerIndex } from '../answerUtils'
 import { restoreRemainingSeconds } from '../offline/syncUtils'
@@ -32,6 +33,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const [countWarning, setCountWarning] = useState<string | null>(null)
   const [draftError, setDraftError] = useState('')
   const [submissionError, setSubmissionError] = useState('')
+  const [dailyBlocked, setDailyBlocked] = useState(false)
   const submitting = useRef(false)
   const deadlineRef = useRef<number | null>(null)
   const timeLeftRef = useRef(timeLeft)
@@ -78,6 +80,19 @@ export default function Test({ setActivePage, testConfig }: Props) {
     const fetchQuestions = async () => {
       setLoading(true)
       deadlineRef.current = null
+      // Daily Challenge single-submit guard: once today's challenge has been
+      // completed, a stale start (e.g. retake) must not open it again. A start
+      // marked after the completion belongs to a fresh attempt in progress.
+      if (testConfig.dailyChallenge?.date) {
+        const done = getDailyCompletion(testConfig.dailyChallenge.date)
+        const startedAt = loadDailyStartedAt(testConfig.dailyChallenge.date)
+        const completedAt = done ? new Date(done.completedAt).getTime() : 0
+        if (done && (startedAt == null || startedAt < completedAt)) {
+          setDailyBlocked(true)
+          setLoading(false)
+          return
+        }
+      }
       let fetched: Question[] = []
       const selectedSubjectKeys = new Set(
         (subjectsList.length ? subjectsList : [singleSubject]).map(subject => subject.trim().toLowerCase()),
@@ -397,17 +412,57 @@ export default function Test({ setActivePage, testConfig }: Props) {
     }
     if (testConfig.fromStudy) {
       try {
-        await queueStudyActivity({
-          clientActivityId: `study-${result.id}`,
-          examType,
-          subject: singleSubject,
-          topic: filterTopic || undefined,
-          year: testConfig.year,
-          score: result.score,
-          total: result.total,
-          duration: result.duration,
-          completedAt: result.date,
-        })
+        if (testConfig.dailyChallenge?.date) {
+          // Daily Challenge: record completion locally (single-submit guard +
+          // history + streak) and queue a deduplicated activity for sync.
+          // The clientActivityId is fixed per student/day, so retrying the
+          // sync can never create a duplicate server record.
+          const dailyDate = testConfig.dailyChallenge.date
+          const dailyUserId = currentUserId()
+          recordDailyCompletion({
+            date: dailyDate,
+            score: result.score,
+            total: result.total,
+            duration: result.duration,
+            completedAt: result.date,
+            answers: result.answers,
+            correctAnswers: result.correctAnswers,
+            questions: questions.map((question) => ({
+              id: question.id,
+              subject: question.subject,
+              topic: question.topic || '',
+              year: question.year,
+              question: question.question,
+              imageUrl: question.imageUrl,
+              options: question.options,
+              answer: question.answer,
+              explanation: question.explanation || '',
+            })),
+            clientActivityId: `daily-${dailyUserId}-${dailyDate}`,
+          }, dailyUserId)
+          await queueStudyActivity({
+            clientActivityId: `daily-${dailyUserId}-${dailyDate}`,
+            examType,
+            subject: 'Daily Challenge',
+            year: testConfig.year,
+            score: result.score,
+            total: result.total,
+            duration: result.duration,
+            completedAt: result.date,
+          })
+        } else {
+          await queueStudyActivity({
+            clientActivityId: `study-${result.id}`,
+            examType,
+            subject: singleSubject,
+            topic: filterTopic || undefined,
+            year: testConfig.year,
+            score: result.score,
+            total: result.total,
+            duration: result.duration,
+            completedAt: result.date,
+          })
+        }
       } catch (error) { console.warn('Could not save study activity', error) }
     }
     await saveExamResult(result)
@@ -453,7 +508,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
     if (navigator.onLine) await syncPendingAttempts()
     setActivePage('result')
 
-  }, [answers, questions, draftKey, examId, examType, filterTopic, singleSubject, subjectsList, titleVal, testConfig.mode, testConfig.fromStudy, testConfig.year, calculateDuration, setActivePage])
+  }, [answers, questions, draftKey, examId, examType, filterTopic, singleSubject, subjectsList, titleVal, testConfig.mode, testConfig.fromStudy, testConfig.dailyChallenge, testConfig.year, calculateDuration, setActivePage])
 
   submitRef.current = () => { void handleSubmit() }
 
@@ -483,6 +538,8 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const formatTime = (s:number) => `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`
 
   if (loading) return <div className="test-page1" style={{padding:40,textAlign:'center'}}>Loading {subjectsList.join(', ') || singleSubject} questions...<br/>{subjectsList.length} subjects • Please wait</div>
+
+  if (dailyBlocked) return <div className="test-page1" style={{padding:40,textAlign:'center'}}>Today's Daily Challenge has already been completed.<br/><button onClick={()=>setActivePage('dailyChallenge')} style={{marginTop:12, padding:'8px 16px'}}>View Daily Challenge</button></div>
 
   if (!questions.length) return <div className="test-page1" style={{padding:40,textAlign:'center'}}>{countWarning || `No questions found for ${subjectsList.join(',')}`}<br/><button onClick={()=>setActivePage('home')} style={{marginTop:12, padding:'8px 16px'}}>Go Home</button></div>
 
@@ -549,7 +606,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
     <div className="test-page1">
       <div className="test-header">
         <div className="test-header-main">
-          <button className="exit-btn" aria-label="Exit test" onClick={()=>{if(confirm('Exit?')) setActivePage(testConfig.fromStudy ? 'classroom' : ((testConfig as any).subjectQuotas ? 'subjects' : 'testConfig'))}}>‹</button>
+          <button className="exit-btn" aria-label="Exit test" onClick={()=>{if(confirm('Exit?')) setActivePage(testConfig.dailyChallenge ? 'dailyChallenge' : (testConfig.fromStudy ? 'classroom' : ((testConfig as any).subjectQuotas ? 'subjects' : 'testConfig')))}}>‹</button>
           <div className="test-title-block">
             <h1 className="test-title">{titleVal}</h1>
             <p className="test-header-subtitle">{testConfig.examType} · {q.subject}</p>

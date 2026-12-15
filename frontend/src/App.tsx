@@ -7,6 +7,7 @@ import TestConfig from './pages/TestConfig'
 import Test from './pages/TestPage'
 import Navbar from './components/Navbar'
 import Study from './pages/Study'
+import DailyChallenge from './pages/DailyChallenge'
 import Account from './pages/Account'
 import Result from './pages/Result'
 import PracticeHistory from './pages/PracticeHistory'
@@ -35,7 +36,7 @@ const APP_PAGES = new Set([
   'landing', 'login', 'register', 'payment', 'paymentReceived', 'activation', 'renew',
   'subscriptionExpired', 'home', 'exams', 'subjects', 'testConfig', 'test', 'result',
   'forgotPassword',
-  'review', 'classroom', 'account', 'practiceHistory', 'generalKnowledge', 'admin',
+  'review', 'classroom', 'dailyChallenge', 'account', 'practiceHistory', 'generalKnowledge', 'admin',
 ])
 
 export default function App() {
@@ -210,6 +211,7 @@ function AppShell() {
           {page === 'result' && <Result setActivePage={navigateTo} setTestConfig={setTestConfig} />}
           {page === 'review' && <Review setActivePage={navigateTo} />}
           {page === 'classroom' && <Study setActivePage={navigateTo} selectedExam={selectedExam} setTestConfig={setTestConfig} />}
+          {page === 'dailyChallenge' && <DailyChallenge setActivePage={navigateTo} setTestConfig={setTestConfig} />}
           {page === 'account' && <Account setActivePage={navigateTo} />}
           {page === 'practiceHistory' && <PracticeHistory setActivePage={navigateTo} />}
           {page === 'generalKnowledge' && <GeneralKnowledge setActivePage={navigateTo} setTestConfig={setTestConfig} examId={testConfig.examId || testConfig.customExamId} />}

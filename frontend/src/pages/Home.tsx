@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, type TouchEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { ArrowRight, BookOpen, Search, X, SlidersHorizontal, Flame, Trophy, Target, FileText,ClipboardCheck,
-BarChart3, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Clock3, Zap, Funnel } from 'lucide-react'
+BarChart3, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Clock3, BookOpenCheck , Funnel, CalendarCheck } from 'lucide-react'
 import { examTypes } from '../data/examTypes'
 import './Home.css'
 import { apiRequest, asArray } from '../api'
@@ -359,12 +359,12 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
             <span className="home-mode-card-copy"><strong>JAMB</strong><span>Timed test on one subject</span></span>
           </button>
           <button type="button" className="home-mode-card topic-practice" onClick={() => setActivePage('classroom')}>
-            <span className="home-mode-card-top"><span className="home-mode-icon"><Zap size={18}/></span><span className="home-mode-badge">NEW</span></span>
+            <span className="home-mode-card-top"><span className="home-mode-icon"><BookOpenCheck  size={18}/></span><span className="home-mode-badge">NEW</span></span>
             <span className="home-mode-card-copy"><strong>Topic Practice</strong><span>Untimed — by topic or year</span></span>
           </button>
-          <button type="button" className="home-mode-card flashcards" onClick={() => setActivePage('classroom')}>
-            <span className="home-mode-card-top"><span className="home-mode-icon"><BookOpen size={18}/></span></span>
-            <span className="home-mode-card-copy"><strong>Flashcards</strong><span>Memorise easily with flashcards</span></span>
+          <button type="button" className="home-mode-card daily-challenge" onClick={() => setActivePage('dailyChallenge')}>
+            <span className="home-mode-card-top"><span className="home-mode-icon"><CalendarCheck size={18}/></span></span>
+            <span className="home-mode-card-copy"><strong>Daily Challenge</strong><span>Take on a new set of questions every day and test your knowledge.</span></span>
           </button>
           <button type="button" className="home-mode-card cbt" onClick={() => openExamType('CBT')}>
             <span className="home-mode-card-top"><span className="home-mode-icon"><Clock3 size={18}/></span><span className="home-mode-badge">MOCK</span></span>
