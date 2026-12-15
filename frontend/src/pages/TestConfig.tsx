@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { ArrowLeft, Clock, Timer, BookCheck, GraduationCap, Check, Download, Grid3X3, Pencil, ChevronDown, Layers } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Clock, Timer, BookCheck, GraduationCap, Check, Download, Grid3X3, Pencil, ChevronDown, Layers, X } from 'lucide-react'
 import type { TestConfigType } from '../types'
 import { downloadQuestionsForTest, loadCachedQuestions } from '../offline/questions'
 import { getAllQuestions } from '../offline/indexedDB'
@@ -31,6 +31,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
   const [topicSheetOpen, setTopicSheetOpen] = useState(false)
   const [topicSheetExpanded, setTopicSheetExpanded] = useState(false)
   const [year, setYear] = useState<string>(testConfig.year || '')
+  const [randomMix, setRandomMix] = useState(!!testConfig.randomMix)
   const [duration, setDuration] = useState<number>(testConfig.duration || 60)
   const [questionCount, setQuestionCount] = useState<number>(testConfig.questionCount || 0)
   const [downloading, setDownloading] = useState(false)
@@ -78,6 +79,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
   );
 
   const effectiveYear = useMemo(() => {
+    if (randomMix) return 'All'
     if (!yearOptions.length) return year
     if (yearOptions.some(o => o.value === year)) return year
     const n = Number(String(year).split(/[,\u2013-]/)[0])
@@ -86,7 +88,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       if (match) return match.value
     }
     return yearOptions[0].value
-  }, [yearOptions, year])
+  }, [yearOptions, year, randomMix])
 
   const selectedYearNumbers = useMemo(() => {
     const opt = yearOptions.find(o => o.value === effectiveYear)
@@ -101,11 +103,13 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
         const base = typeof s === 'object' && s ? s : {}
         const qby = (base as any).questionsByYear || {}
         const hasBreakdown = Object.values(qby).some(c => Number(c) > 0)
-        const count = hasBreakdown ? 0 : (Number((base as any).questions) || 0)
+        const count = hasBreakdown
+          ? randomMix ? Object.values(qby as Record<string, number>).reduce((sum, value) => sum + (Number(value) || 0), 0) : 0
+          : (Number((base as any).questions) || 0)
         return {
           subject: name,
           questions: count,
-          years: hasBreakdown ? '' : String((base as any).years || ''),
+          years: randomMix ? 'All years' : hasBreakdown ? '' : String((base as any).years || ''),
           required: !!(base as any).required || name.toLowerCase().includes('english'),
           questionsByYear: qby,
         }
@@ -125,7 +129,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
         questionsByYear: qby,
       }
     }).filter(s => s.subject && s.questions > 0)
-  }, [allSubjects, selectedYearNumbers])
+  }, [allSubjects, effectiveYear, randomMix, selectedYearNumbers])
 
   const totalQuestions = subjectsForYear.reduce((sum, s) => sum + (s.questions || 0), 0)
   const topicSubjectName = isJambFlow
@@ -264,6 +268,14 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
   }, [topicSheetOpen])
 
   useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !topicSheetOpen) setActivePage('subjects')
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [setActivePage, topicSheetOpen])
+
+  useEffect(() => {
     if (effectiveYear !== year) setYear(effectiveYear)
   }, [effectiveYear, year])
 
@@ -286,6 +298,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
     const shouldUpdate =
       subjectsChanged ||
       testConfig.year !== nextYear ||
+      testConfig.randomMix !== randomMix ||
       testConfig.totalQuestions !== nextTotal ||
       testConfig.questionCount !== questionCount ||
       testConfig.duration !== effectiveDuration ||
@@ -300,6 +313,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       ...testConfig,
       subjects: nextSubjects,
       year: nextYear,
+      randomMix,
       totalQuestions: nextTotal,
       questionCount,
       duration: effectiveDuration,
@@ -315,7 +329,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       subject: isJambFlow ? (lockedSubject || (testConfig as any).subject) : (testConfig as any).subject,
       selectedSubject: isJambFlow ? (lockedSubject || (testConfig as any).selectedSubject) : (testConfig as any).selectedSubject,
     })
-  }, [subjectsForYear, effectiveYear, totalQuestions, questionCount, effectiveDuration, duration, mode, difficulty, topic, topicSubjectName, topicFocusActive, selectedExam, year, lockedSubject, testConfig.year, testConfig.totalQuestions, testConfig.subjects, testConfig.topicSubject, testConfig.topicFocus])
+  }, [subjectsForYear, effectiveYear, totalQuestions, questionCount, effectiveDuration, duration, mode, difficulty, topic, topicSubjectName, topicFocusActive, randomMix, selectedExam, year, lockedSubject, testConfig.year, testConfig.randomMix, testConfig.totalQuestions, testConfig.subjects, testConfig.topicSubject, testConfig.topicFocus])
 
   const timePerQuestion = useMemo(() => {
     const total = effectiveQuestionCount || jambTotal
@@ -325,6 +339,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
 
   const handleYearChange = (nextYear: string) => {
     yearAdjustedRef.current = ''
+    setRandomMix(nextYear === 'All')
     setYear(nextYear)
   }
 
@@ -361,6 +376,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       mode,
       duration: effectiveDuration,
       year: effectiveYear || year,
+      randomMix,
       difficulty,
       topic,
       topicSubject: topicSubjectName,
@@ -391,6 +407,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       totalQuestions: totalQuestions,
       questionCount,
       year: effectiveYear || year,
+      randomMix,
       duration: effectiveDuration,
       mode,
       difficulty,
@@ -558,30 +575,48 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
         </section>
       </div>
 
-      <div className="desktop-config-layout">
-      <div className="config-header">
-        <button className="back-circle1" onClick={() => setActivePage('subjects')}><ArrowLeft size={18}/></button>
-        <div><h1>{isJambFlow ? 'JAMB Test Configuration' : 'Configure Test'}</h1><p>{testConfig.examType}{(isJambFlow ? lockedSubject : selectedSubjectNames.join(', ')) ? ` • ${isJambFlow ? lockedSubject : selectedSubjectNames.join(', ')}` : ''}{isJambFlow && lockedYearLabel ? ` • ${lockedYearLabel}` : ''} • {effectiveQuestionCount || 0} Questions</p></div>
+      <div className="desktop-config-overlay" onClick={event => {
+        if (event.target === event.currentTarget) setActivePage('subjects')
+      }}>
+      <section className="desktop-config-layout" role="dialog" aria-modal="true" aria-labelledby="desktop-config-title">
+      <header className="config-header">
+        <div className="config-header-copy">
+          <div className="config-title-row">
+            <h1 id="desktop-config-title">Configure {mobileSubjectTitle} {mode === 'exam' ? 'Exam' : 'Practice'}</h1>
+            <span className="config-step-badge">Step 2 of 3</span>
+          </div>
+          <p>{effectiveQuestionCount || 0} questions · {effectiveDuration} mins</p>
+        </div>
+        <button type="button" className="config-close-btn" onClick={() => setActivePage('subjects')} aria-label="Close configuration"><X size={19}/></button>
+      </header>
+
+      <div className="config-card desktop-year-card">
+        <h3>Question Year</h3>
+        <div className="desktop-year-options">
+          {yearOptions.slice().reverse().map(option => (
+            <button type="button" key={option.value} className={`desktop-year-option${effectiveYear === option.value ? ' active' : ''}`} onClick={() => handleYearChange(option.value)} aria-pressed={effectiveYear === option.value}>
+              {option.label}
+            </button>
+          ))}
+          {yearOptions.length > 1 && (
+            <button type="button" className={`desktop-year-option${effectiveYear === 'All' ? ' active' : ''}`} onClick={() => handleYearChange('All')} aria-pressed={effectiveYear === 'All'}>
+              Random Mix
+            </button>
+          )}
+          {!yearOptions.length && <span className="desktop-year-empty">No question years available</span>}
+        </div>
       </div>
 
-      <div className="config-card highlight">
-        <h3>Selected Subjects</h3>
-        <div className="selected-subjects-list">
-         {subjectsForYear.map((s: any) => {
-           const name = subjectName(s)
-           const qs = `${s.questions} Qs • ${s.years || ''}`
-           return (
-            <div key={name} className="selected-subject-item">
-              <span className="s-name">{name}</span>
-              <span className="s-q">{qs}</span>
-            </div>
-           )
-         })}
-         {subjectsForYear.length === 0 && <div className="selected-subject-item"><span className="s-name">No subjects available for this year.</span></div>}
+      <div className="config-card">
+        <h3>Practice Mode</h3>
+        <div className="mode-options">
+          <button className={`mode-option ${mode === 'practice' ? 'active' : ''}`} onClick={() => setMode('practice')}>
+            <div className="mode-icon"><BookCheck size={18}/></div><div className="mode-text"><span>Study Mode</span><p>Instant answers & explanations</p></div><div className="radio">{mode === 'practice' && <div className="radio-inner"></div>}</div>
+          </button>
+          <button className={`mode-option ${mode === 'exam' ? 'active' : ''}`} onClick={() => setMode('exam')}>
+            <div className="mode-icon"><Timer size={18}/></div><div className="mode-text"><span>Exam Mode</span><p>Timed test with score review</p></div><div className="radio">{mode === 'exam' && <div className="radio-inner"></div>}</div>
+          </button>
         </div>
-        <div className="total-q"><span>Total</span><b>{jambTotal} Qs • {effectiveDuration} mins • ~{timePerQuestion}s per Q</b></div>
-        {availabilityKnown && <p style={{margin:'8px 0 0', fontSize:12, color:'#8f9091'}}>Subjects and question counts update automatically when you change the year.</p>}
-        {countExceedsBank && <p style={{margin:'8px 0 0', fontSize:12, color:'var(--danger-text, #fca5a5)'}}>Only {jambTotal} questions are available for the selected subjects. The timer has been adjusted to fit the available bank.</p>}
       </div>
 
       <div className="config-card">
@@ -604,38 +639,35 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
       </div>
 
       <div className="config-card">
-        <h3>Choose practise mode</h3>
-        <div className="mode-options">
-          <button className={`mode-option ${mode === 'exam' ? 'active' : ''}`} onClick={() => setMode('exam')}>
-            <div className="mode-icon"><Timer size={18}/></div><div className="mode-text"><span>Exam Mode</span><p>Timed, graded like real exam</p></div><div className="radio">{mode === 'exam' && <div className="radio-inner"></div>}</div>
-          </button>
-          <button className={`mode-option ${mode === 'practice' ? 'active' : ''}`} onClick={() => setMode('practice')}>
-            <div className="mode-icon"><BookCheck size={18}/></div><div className="mode-text"><span>Study Mode</span><p>See answers instantly</p></div><div className="radio">{mode === 'practice' && <div className="radio-inner"></div>}</div>
-          </button>
-        </div>
-      </div>
-
-      <button type="button" className="focus-btn topic-picker-launch" aria-label={`Focus on a topic. Current selection: ${topic}`} aria-haspopup="dialog" onClick={() => setTopicSheetOpen(true)}>
-        Focus on a topic
-        <span>{topic} · {topicLoading ? 'Loading topics' : `${focusedTotalQuestions} questions`}</span>
-      </button>
-
-      <div className="config-card">
-        <h3><Clock size={14}/> Test duration</h3>
+        <h3><Clock size={14}/> Duration</h3>
         <div className="duration-grid">
           {[30,45,60,90,120,180].map(d => (<button key={d} className={`dur-btn ${duration===d?'active':''}`} onClick={()=>setDuration(d)}>{d < 60 ? `${d}m` : `${d/60}h`}</button>))}
         </div>
-        <select className="config-select" value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
-          <option value={30}>30 minutes</option><option value={45}>45 minutes</option><option value={60}>1 hour</option><option value={90}>1.5 hours</option><option value={120}>2 hours</option><option value={180}>3 hours</option>
-        </select>
+        <div className="desktop-duration-summary"><Clock size={14}/> {effectiveDuration} mins • ~{timePerQuestion}s per question</div>
+      </div>
+
+      <div className="config-card highlight">
+        <h3>Selected Subjects</h3>
+        <div className="selected-subjects-list">
+         {subjectsForYear.map((s: any) => {
+           const name = subjectName(s)
+           const qs = `${s.questions} Qs • ${s.years || ''}`
+           return (
+            <div key={name} className="selected-subject-item">
+              <span className="s-name">{name}</span>
+              <span className="s-q">{qs}</span>
+            </div>
+           )
+         })}
+         {subjectsForYear.length === 0 && <div className="selected-subject-item"><span className="s-name">No subjects available for this year.</span></div>}
+        </div>
+        <div className="total-q"><span>Total</span><b>{jambTotal} Qs • {effectiveDuration} mins</b></div>
+        {availabilityKnown && <p style={{margin:'8px 0 0', fontSize:12, color:'#8f9091'}}>Subjects and question counts update automatically when you change the year.</p>}
+        {countExceedsBank && <p style={{margin:'8px 0 0', fontSize:12, color:'var(--danger-text, #fca5a5)'}}>Only {jambTotal} questions are available for the selected subjects. The timer has been adjusted to fit the available bank.</p>}
       </div>
 
       <div className="config-card">
         <h3 className="account-title"><GraduationCap size={16}/> Test Settings</h3>
-        <div className="config-row"><label>{isJambFlow ? 'Question Year' : 'Question Year'}</label>{isJambFlow ? <div className="config-select small" style={{display:'flex',alignItems:'center'}}>{lockedYearLabel || 'Selected'}</div> : <select className="config-select small" value={effectiveYear || ''} onChange={(e) => handleYearChange(e.target.value)} disabled={!yearOptions.length}>
-   <option value="" disabled>Select a year</option>
-   {yearOptions.length ? yearOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>) : <option value="">No available years</option>}
-</select>}</div>
         <div className="config-row"><label>Difficulty</label><select className="config-select small" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="General">General</option><option value="Easy">Easy</option><option value="Normal">Normal</option><option value="Hard">Hard</option></select></div>
         <button type="button" className="focus-btn topic-picker-launch" aria-label={`Focus on a topic. Current selection: ${topic}`} aria-haspopup="dialog" onClick={() => setTopicSheetOpen(true)}>
           Focus on a topic
@@ -653,7 +685,13 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
           </div>
 
           {noAvailable && <div className="config-card" style={{borderColor:'var(--danger, #7f1d1d)', color:'var(--danger-text, #fca5a5)'}}>No questions are available for the selected subjects in any year. Go back and choose different subjects.</div>}
-      <button className="continue-btn" onClick={handleContinue} disabled={noAvailable || !focusedSubjects.length || focusedTotalQuestions <= 0 || isTopicFocused && topicLoading}><Check size={18}/> START EXAM</button>
+      <footer className="desktop-config-footer">
+        <button type="button" className="desktop-cancel-btn" onClick={() => setActivePage('subjects')}>Cancel</button>
+        <button className="continue-btn" onClick={handleContinue} disabled={noAvailable || !focusedSubjects.length || focusedTotalQuestions <= 0 || isTopicFocused && topicLoading}>
+          {mode === 'exam' ? 'Start Exam' : 'Start Practice'} <ArrowRight size={17}/>
+        </button>
+      </footer>
+      </section>
       </div>
       {topicSheetOpen && (
         <div className="topic-picker-backdrop" onClick={event => {

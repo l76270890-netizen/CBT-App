@@ -1351,3 +1351,579 @@
     transition-duration: 1ms;
   }
 }
+
+.desktop-config-overlay {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .app-main-setup .desktop-config-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: rgba(5, 10, 22, 0.72);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+
+  .app-main-setup .desktop-config-layout {
+    display: flex;
+    width: min(520px, calc(100vw - 48px));
+    max-height: min(86dvh, 720px);
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: 0 20px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #35445a;
+    border-radius: 14px;
+    background: #1e293b;
+    color: #e8edf7;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
+  }
+
+  .desktop-config-layout .config-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    min-height: 64px;
+    align-items: center;
+    gap: 12px;
+    margin: 0 -20px 14px;
+    padding: 12px 20px;
+    border-bottom: 1px solid #334155;
+    background: #1e293b;
+  }
+
+  .config-header-copy {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .config-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .desktop-config-layout .config-header h1 {
+    overflow: hidden;
+    color: #f3f6fc;
+    font-family: 'Inter', sans-serif;
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -0.2px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktop-config-layout .config-header p {
+    margin-top: 4px;
+    color: #a7b3c7;
+    font-size: 11px;
+  }
+
+  .config-step-badge {
+    flex-shrink: 0;
+    padding: 5px 9px;
+    border: 1px solid rgba(75, 129, 255, 0.35);
+    border-radius: 999px;
+    background: rgba(29, 75, 227, 0.17);
+    color: #a9c5ff;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .config-close-btn {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #c4cede;
+    cursor: pointer;
+  }
+
+  .config-close-btn:hover,
+  .config-close-btn:focus-visible {
+    background: #29374d;
+    color: #fff;
+  }
+
+  .desktop-config-layout .config-card {
+    margin-bottom: 10px;
+    padding: 13px 14px;
+    border-color: #35445a;
+    border-radius: 11px;
+    background: #202d41;
+  }
+
+  .desktop-config-layout .config-card.highlight {
+    border-color: rgba(75, 129, 255, 0.4);
+    background: rgba(29, 75, 227, 0.1);
+  }
+
+  .desktop-config-layout .config-card h3 {
+    margin-bottom: 9px;
+    color: #e8edf7;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .desktop-year-card h3 {
+    margin-bottom: 10px !important;
+  }
+
+  .desktop-year-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .desktop-year-option {
+    min-height: 33px;
+    padding: 0 13px;
+    border: 1px solid #3b4a60;
+    border-radius: 999px;
+    background: #1b2739;
+    color: #d3dceb;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .desktop-year-option.active {
+    border-color: #3478ff;
+    background: #1d4be3;
+    color: #fff;
+  }
+
+  .desktop-year-option:focus-visible {
+    outline: 2px solid #8bb2ff;
+    outline-offset: 2px;
+  }
+
+  .desktop-year-empty {
+    color: #a7b3c7;
+    font-size: 12px;
+  }
+
+  .desktop-config-layout .selected-subject-item {
+    padding: 8px 10px;
+    background: #1b2739;
+  }
+
+  .desktop-config-layout .s-name {
+    color: #edf2fb;
+  }
+
+  .desktop-config-layout .s-q,
+  .desktop-config-layout .total-q {
+    color: #a7b3c7;
+  }
+
+  .desktop-config-layout .total-q {
+    border-color: #35445a;
+  }
+
+  .desktop-config-layout .total-q b {
+    color: #edf2fb;
+  }
+
+  .desktop-config-layout .count-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .desktop-config-layout .count-option {
+    min-height: 57px;
+    padding: 10px 6px;
+    border-color: #3b4a60;
+    background: #1b2739;
+    color: #c1ccdc;
+  }
+
+  .desktop-config-layout .count-option.active {
+    border-color: #3478ff;
+    background: rgba(29, 75, 227, 0.2);
+    color: #fff;
+  }
+
+  .desktop-config-layout .mode-options {
+    gap: 9px;
+  }
+
+  .desktop-config-layout .mode-option {
+    min-width: 0;
+    padding: 11px;
+    border-color: #3b4a60;
+    background: #1b2739;
+  }
+
+  .desktop-config-layout .mode-option.active {
+    border-color: #3478ff;
+    background: rgba(29, 75, 227, 0.18);
+  }
+
+  .desktop-config-layout .mode-icon {
+    width: 31px;
+    height: 31px;
+    background: #26364d;
+    color: #9db8e8;
+  }
+
+  .desktop-config-layout .mode-text span {
+    color: #f0f4fb;
+    font-size: 12px;
+  }
+
+  .desktop-config-layout .mode-text p {
+    color: #a7b3c7;
+    font-size: 10px;
+  }
+
+  .desktop-config-layout .duration-grid {
+    gap: 7px;
+    margin-bottom: 9px;
+  }
+
+  .desktop-config-layout .dur-btn {
+    border-color: #3b4a60;
+    background: #1b2739;
+    color: #c1ccdc;
+  }
+
+  .desktop-config-layout .dur-btn.active {
+    border-color: #3478ff;
+    background: #1d4be3;
+    color: #fff;
+  }
+
+  .desktop-config-layout .config-select {
+    border-color: #3b4a60;
+    background: #1b2739;
+    color: #edf2fb;
+  }
+
+  .desktop-config-layout .config-row label {
+    color: #c1ccdc;
+  }
+
+  .desktop-config-layout .topic-picker-launch {
+    min-height: 40px;
+    border-color: #3b4a60;
+    background: #1b2739;
+    color: #edf2fb;
+    font-size: 12px;
+  }
+
+  .desktop-config-layout .topic-picker-launch span {
+    color: #a7b3c7;
+  }
+
+  .desktop-config-footer {
+    position: sticky;
+    bottom: -16px;
+    z-index: 2;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin: auto -20px -16px;
+    padding: 12px 20px 16px;
+    border-top: 1px solid #35445a;
+    background: #1e293b;
+  }
+
+  .desktop-cancel-btn {
+    min-width: 76px;
+    padding: 0 14px;
+    border: 1px solid #3b4a60;
+    border-radius: 9px;
+    background: #1b2739;
+    color: #e0e7f2;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .desktop-config-layout .continue-btn {
+    width: auto;
+    min-height: 38px;
+    padding: 0 15px;
+    border-radius: 9px;
+    background: #1d4be3;
+    color: #fff;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  .desktop-config-layout .continue-btn:disabled {
+    background: #334155;
+    color: #95a2b7;
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-config-overlay {
+    scroll-behavior: auto;
+  }
+}/* ==================================================================
+   Desktop config popup restyled to app palette (#121212 / #1e1e1e /
+   #2c2b2b borders / #1d4be3 primary) — same layout & functions,
+   overrides the earlier navy theme at equal or higher specificity.
+================================================================== */
+@media (min-width: 960px) {
+  .app-main-setup .desktop-config-overlay {
+    background: rgba(0, 0, 0, 0.72);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  .app-main-setup .desktop-config-layout {
+    border-color: #2c2b2b;
+    border-radius: 18px;
+    background: #1e1e1e;
+    color: #f4f4f4;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  }
+
+  .desktop-config-layout .config-header {
+    border-bottom-color: #2c2b2b;
+    background: #1e1e1e;
+  }
+
+  .desktop-config-layout .config-header h1 {
+    color: #fff;
+  }
+
+  .desktop-config-layout .config-header p {
+    color: #8f9091;
+  }
+
+  .config-step-badge {
+    border-color: rgba(29, 75, 227, 0.45);
+    background: rgba(29, 75, 227, 0.14);
+    color: #9db8ff;
+  }
+
+  .config-close-btn {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #2c2b2b;
+    border-radius: 50%;
+    background: transparent;
+    color: #d9dce2;
+  }
+
+  .config-close-btn:hover,
+  .config-close-btn:focus-visible {
+    border-color: #1d4be3;
+    background: #232323;
+    color: #fff;
+  }
+
+  .desktop-config-layout .config-card {
+    border-color: #2c2b2b;
+    background: #1e1e1e;
+  }
+
+  .desktop-config-layout .config-card.highlight {
+    border-color: rgba(29, 75, 227, 0.5);
+    background: rgba(29, 75, 227, 0.08);
+  }
+
+  .desktop-config-layout .config-card h3 {
+    color: #fff;
+  }
+
+  .account-title {
+    color: #9db8ff !important;
+    border-bottom-color: #2c2b2b;
+  }
+
+  /* Mode rows */
+  .desktop-config-layout .mode-option {
+    border-color: #2c2b2b;
+    background: #121212;
+  }
+
+  .desktop-config-layout .mode-option:hover {
+    border-color: #3a3b3d;
+  }
+
+  .desktop-config-layout .mode-option.active {
+    border-color: #1d4be3;
+    background: rgba(29, 75, 227, 0.12);
+  }
+
+  .desktop-config-layout .mode-icon {
+    background: #262627;
+    color: #8f9091;
+  }
+
+  .desktop-config-layout .mode-option.active .mode-icon {
+    background: #1d4be3;
+    color: #fff;
+  }
+
+  .desktop-config-layout .mode-text span {
+    color: #fff;
+  }
+
+  .desktop-config-layout .mode-text p {
+    color: #8f9091;
+  }
+
+  /* Count & duration buttons */
+  .desktop-config-layout .count-option {
+    border-color: #2c2b2b;
+    background: #121212;
+    color: #b7bbc2;
+  }
+
+  .desktop-config-layout .count-option.active {
+    border-color: #1d4be3;
+    background: rgba(29, 75, 227, 0.16);
+    color: #fff;
+  }
+
+  .desktop-config-layout .duration-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .desktop-config-layout .dur-btn {
+    border-color: #2c2b2b;
+    background: #121212;
+    color: #b7bbc2;
+  }
+
+  .desktop-config-layout .dur-btn.active {
+    border-color: #1d4be3;
+    background: #1d4be3;
+    color: #fff;
+  }
+
+  .desktop-config-layout .config-select {
+    border-color: #2c2b2b;
+    background: #121212;
+    color: #fff;
+  }
+
+  .desktop-config-layout .config-row label {
+    color: #b7bbc2;
+  }
+
+  .desktop-config-layout .topic-picker-launch {
+    border-color: #2c2b2b;
+    background: #121212;
+    color: #fff;
+  }
+
+  .desktop-config-layout .topic-picker-launch:hover,
+  .desktop-config-layout .topic-picker-launch:focus-visible {
+    border-color: #1d4be3;
+  }
+
+  .desktop-config-layout .topic-picker-launch span {
+    color: #8f9091;
+  }
+
+  /* Year pills */
+  .desktop-year-option {
+    border-color: #2c2b2b;
+    background: #121212;
+    color: #d9dce2;
+  }
+
+  .desktop-year-option.active {
+    border-color: #1d4be3;
+    background: #1d4be3;
+    color: #fff;
+  }
+
+  .desktop-year-empty {
+    color: #8f9091;
+  }
+
+  /* Selected subjects list */
+  .desktop-config-layout .selected-subject-item {
+    background: #121212;
+  }
+
+  .desktop-config-layout .s-name {
+    color: #fff;
+  }
+
+  .desktop-config-layout .s-q,
+  .desktop-config-layout .total-q {
+    color: #8f9091;
+  }
+
+  .desktop-config-layout .total-q {
+    border-top: 1px dashed #2c2b2b;
+  }
+
+  .desktop-config-layout .total-q b {
+    color: #fff;
+  }
+
+  /* Duration summary line */
+  .desktop-duration-summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    color: #9db8ff;
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  /* Footer */
+  .desktop-config-footer {
+    border-top-color: #2c2b2b;
+    background: #1e1e1e;
+  }
+
+  .desktop-cancel-btn {
+    border-color: #2c2b2b;
+    background: #121212;
+    color: #d9dce2;
+  }
+
+  .desktop-cancel-btn:hover {
+    border-color: #3a3b3d;
+    color: #fff;
+  }
+
+  .desktop-config-layout .continue-btn {
+    border-radius: 999px;
+    background: #1d4be3;
+    color: #fff;
+  }
+
+  .desktop-config-layout .continue-btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  .desktop-config-layout .continue-btn:disabled {
+    background: #2a2a2a;
+    color: #6b7280;
+  }
+}

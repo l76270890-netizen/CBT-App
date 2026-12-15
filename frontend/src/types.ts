@@ -15,6 +15,7 @@ export type TestConfigType = {
   totalQuestions: number
   questionCount?: number
   year: string
+  randomMix?: boolean
   duration: number
   mode: TestMode
   difficulty: string

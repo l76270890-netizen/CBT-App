@@ -324,6 +324,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
         totalQuestions: subjectData.questions || 0,
         // No year selection step: draw from every available year for this subject.
         year: 'All',
+        randomMix: false,
         years: undefined,
         yearRangeLabel: undefined,
         yearRange: undefined,
@@ -405,6 +406,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
         totalQuestions: quotaTotal,
         subjectQuotas,
         year: 'All',
+        randomMix: false,
         duration: Math.ceil(quotaTotal * 1.2) || 60,
         mode: 'exam',
         difficulty: 'General',
@@ -417,7 +419,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
       setActivePage('test')
       return
     }
-    setTestConfig((prev: any) => ({ ...prev, examType: selectedExam, subjects: selectedSubjects, totalQuestions, year: defaultYear, duration: Math.ceil(totalQuestions * 1.2) || 60, mode: prev.mode || 'exam', difficulty: prev.difficulty || 'Normal', showAnswers: prev.mode === 'practice', fromStudy: (prev.mode || 'exam') === 'practice' ? !!prev.fromStudy : false, topic: 'All Topics' }))
+    setTestConfig((prev: any) => ({ ...prev, examType: selectedExam, subjects: selectedSubjects, totalQuestions, year: defaultYear, randomMix: false, duration: Math.ceil(totalQuestions * 1.2) || 60, mode: prev.mode || 'exam', difficulty: prev.difficulty || 'Normal', showAnswers: prev.mode === 'practice', fromStudy: (prev.mode || 'exam') === 'practice' ? !!prev.fromStudy : false, topic: 'All Topics' }))
     setActivePage('testConfig')
   }
   const isSelected = (subject: string) => selectedSubjects.some(s => s.subject === subject)
