@@ -1251,4 +1251,239 @@ body {
   font-weight: 800;
   letter-spacing: 0.6px;
   white-space: nowrap;
+}/* ================================================================
+   Notification dropdown — dark panel matching the reference design
+   ================================================================ */
+.notif-dropdown {
+  position: absolute;
+  right: 0;
+  top: 45px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  max-width: min(90vw, 360px);
+  max-height: calc(100dvh - 96px);
+  overflow: hidden;
+  border: 1px solid #2c2b2b;
+  border-radius: 16px;
+  background: #1e1e1e;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.notif-dropdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid #2c2b2b;
+}
+
+.notif-dropdown-header h4 {
+  margin: 0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.notif-dropdown-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.notif-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 1px solid #2c2b2b;
+  border-radius: 999px;
+  background: #121212;
+  color: #d9dce2;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.notif-action-btn:hover {
+  border-color: #3a3b3d;
+  color: #fff;
+}
+
+.notif-action-btn.danger {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+}
+
+.notif-action-btn.danger:hover {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fecaca;
+}
+
+/* Scrollable list — the panel keeps its header pinned while rows scroll */
+.notif-dropdown-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.notif-dropdown-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.notif-dropdown-list::-webkit-scrollbar-thumb {
+  background: #2c2b2b;
+  border-radius: 99px;
+}
+
+.notif-row {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid #232324;
+  transition: background-color 140ms ease;
+}
+
+.notif-row:last-child {
+  border-bottom: 0;
+}
+
+.notif-row:hover {
+  background: #232426;
+}
+
+.notif-row.unread {
+  background: rgba(29, 75, 227, 0.08);
+}
+
+.notif-row.unread:hover {
+  background: rgba(29, 75, 227, 0.14);
+}
+
+.notif-row-icon {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.notif-row-icon.success {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.notif-row-icon.warning {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.notif-row-icon.info {
+  background: #dbeafe;
+  color: #1d4be3;
+}
+
+.notif-row-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.notif-row-body .notif-title {
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.notif-row:not(.unread) .notif-title {
+  font-weight: 550;
+  color: #d3d6db;
+}
+
+.notif-row-body .notif-msg-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  color: #9aa1ab;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.notif-failed-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.notif-row-body .notif-time-text {
+  margin-top: 5px;
+  color: #6b7280;
+  font-size: 10.5px;
+}
+
+.notif-unread-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--primary, #1d4be3);
+}
+
+.notif-empty-state {
+  padding: 36px 24px;
+  color: #8f9091;
+  text-align: center;
+}
+
+.notif-empty-state svg {
+  margin: 0 auto 10px;
+  display: block;
+  opacity: 0.5;
+}
+
+.notif-empty-state p {
+  margin: 0 0 4px;
+  color: #d3d6db;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notif-empty-state small {
+  display: block;
+  color: #8f9091;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@media (max-width: 480px) {
+  .notif-dropdown {
+    position: fixed;
+    top: 64px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+  }
 }

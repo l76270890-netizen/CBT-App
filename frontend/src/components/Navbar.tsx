@@ -79,20 +79,26 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
       const data = asArray<any>(payload);
       const onlyExams = data.filter((h:any)=>h.mode!=='study')
       setHistoryCount(onlyExams.length)
-      if(readNotificationPreference(user.user_id) && !hadSavedNotifsRef.current && onlyExams.length>0){
-        const last = onlyExams[0]
-        const autoNotif: Notif = {
-          id: Date.now().toString(),
-          title: last.status==='Passed'? 'You Passed!' : 'Test Completed',
-          message: `You scored ${last.score}/${last.total} in ${last.title}`,
-          time: new Date().toISOString(),
-          read: false,
-          type: last.status==='Passed'? 'success' : 'info',
-          page: 'practiceHistory'
-        }
-        setNotifications([autoNotif])
+      if(!readNotificationPreference(user.user_id)) return
+      // Deduplication key: one notification per distinct attempt id only.
+      const seenKey = `examcore:notifSeen:${user.user_id}`
+      let seen: string[] = []
+      try { seen = JSON.parse(localStorage.getItem(seenKey) || '[]') } catch {}
+      const fresh = onlyExams.filter((h:any) => h.id != null && !seen.includes(String(h.id)))
+      if (!fresh.length) return
+      const last = fresh[0]
+      const autoNotif: Notif = {
+        id: `result-${last.id}`,
+        title: last.status==='Passed'? 'You Passed!' : 'Exam Finished',
+        message: `Score: ${last.score}/${last.total} • ${last.title}`,
+        time: last.completedAt || last.completed_at || new Date().toISOString(),
+        read: false,
+        type: last.status==='Passed'? 'success' : 'warning',
+        page: 'practiceHistory'
       }
-   }).catch(()=>{})
+      setNotifications(prev => prev.find(n => n.id === autoNotif.id) ? prev : [autoNotif, ...prev].slice(0, 20))
+      localStorage.setItem(seenKey, JSON.stringify([...seen, ...fresh.map((h:any) => String(h.id))].slice(-200)))
+    }).catch(()=>{})
   }, [user?.user_id, notificationsEnabled])
 
   useEffect(() => {
@@ -112,6 +118,30 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
     window.addEventListener('storage', handlePreferenceChange)
     return () => window.removeEventListener('storage', handlePreferenceChange)
   }, [user?.user_id])
+
+  // Monthly digest: one notification at the start of each new month.
+  useEffect(() => {
+    if(!user?.user_id || !notificationsEnabled || !notifsLoaded) return
+    const monthKey = `examcore:notifMonth:${user.user_id}`
+    const thisMonth = new Date().toISOString().slice(0, 7) // YYYY-MM
+    let lastSeen = ''
+    try { lastSeen = localStorage.getItem(monthKey) || '' } catch {}
+    if (lastSeen === thisMonth) return
+    const total = historyCount
+    if (total > 0) {
+      const digest: Notif = {
+        id: `monthly-${thisMonth}`,
+        title: 'Monthly update',
+        message: `You have taken ${total} exam${total === 1 ? '' : 's'} so far. New question updates are available this month.`,
+        time: new Date().toISOString(),
+        read: false,
+        type: 'info',
+        page: 'practiceHistory',
+      }
+      setNotifications(prev => prev.find(n => n.id === digest.id) ? prev : [digest, ...prev].slice(0, 20))
+    }
+    try { localStorage.setItem(monthKey, thisMonth) } catch {}
+  }, [user?.user_id, notificationsEnabled, notifsLoaded, historyCount])
 
   useEffect(() => {
     if(!user?.user_id) return
@@ -409,32 +439,35 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
             <div style={{position:'relative'}}>
               <button className="bell-btn" onClick={() => setShowNotif(!showNotif)}><Bell size={20} />{unreadCount>0 && <span className="bell-dot">{unreadCount>9? '9+': unreadCount}</span>}</button>
               {showNotif && (
-                <div className="notif-dropdown" style={{position:'absolute', right:0, top:'45px', width:'360px', maxWidth:'90vw', maxHeight:'calc(100dvh - 96px)', display:'flex', flexDirection:'column', borderRadius:'16px', boxShadow:'0 20px 60px rgba(0,0,0,0.15)', zIndex:100, overflow:'hidden'}}>
-                  <div className="notif-dropdown-header" style={{padding:'14px 16px', display:'flex', justifyContent:'space-between', alignItems:'center', flexShrink:0}}>
-                    <h4 style={{margin:0, fontSize:14, fontWeight:700}}>Notifications {unreadCount>0 && `(${unreadCount})`}</h4>
-                    <div style={{display:'flex', gap:8}}>
-                      <button onClick={markAllRead} className="notif-action-btn" style={{border:'none', padding:'6px 10px', borderRadius:8, fontSize:11, fontWeight:600, cursor:'pointer'}}><CheckCheck size={12}/> Read</button>
-                      <button onClick={clearNotifs} className="notif-action-btn danger" style={{border:'none', padding:'6px 10px', borderRadius:8, fontSize:11, fontWeight:600, cursor:'pointer'}}><Trash2 size={12}/> Clear</button>
+                <div className="notif-dropdown">
+                  <div className="notif-dropdown-header">
+                    <h4>Notifications ({notifications.length})</h4>
+                    <div className="notif-dropdown-actions">
+                      <button onClick={markAllRead} className="notif-action-btn" type="button"><CheckCheck size={14}/> Mark all read</button>
+                      <button onClick={clearNotifs} className="notif-action-btn danger" type="button"><Trash2 size={14}/> Clear</button>
                     </div>
                   </div>
-                  <div style={{maxHeight:'min(380px, calc(100dvh - 170px))', overflowY:'auto', overscrollBehavior:'contain', WebkitOverflowScrolling:'touch'}}>
+                  <div className="notif-dropdown-list">
                     {notifications.length===0? (
-                      <div className="notif-empty-state" style={{padding:'30px', textAlign:'center'}}>
-                        <Bell size={24} style={{margin:'0 auto 8px', display:'block', opacity:0.5}}/>
-                        <p style={{fontSize:13}}>No notifications yet</p>
-                        <p style={{fontSize:11}}>Exam results will appear here. Study mode is hidden.</p>
+                      <div className="notif-empty-state">
+                        <Bell size={24} />
+                        <p>No notifications yet</p>
+                        <small>Exam results will appear here. Study mode is hidden.</small>
                       </div>
                     ) : notifications.map(n=>(
-                      <div key={n.id} onClick={()=>openNotification(n)} className={`notif-row${n.read ? '' : ' unread'}`} style={{padding:'12px 16px', cursor:'pointer', display:'flex', gap:12}}>
-                        <div style={{width:32, height:32, borderRadius:'50%', background: n.type==='success'? '#dcfce7' : n.type==='warning'? '#fef3c7' : '#dbeafe', display:'flex', alignItems:'center', justifyContent:'center', fontSize:14, flexShrink:0}}>
+                      <div key={n.id} onClick={()=>openNotification(n)} className={`notif-row${n.read ? '' : ' unread'}`}>
+                        <div className={`notif-row-icon ${n.type}`}>
                           {n.type==='success'? <Trophy size={16} /> : n.type==='warning'? <AlertTriangle size={16} /> : <Megaphone size={16} />}
                         </div>
-                        <div style={{flex:1}}>
-                          <div className="notif-title" style={{fontSize:13, fontWeight: n.read? 500 : 700}}>{n.title}</div>
-                          <div className="notif-msg-text" style={{fontSize:12, marginTop:2}}>{n.message}</div>
-                          <div className="notif-time-text" style={{fontSize:10, marginTop:4}}>{new Date(n.time).toLocaleString()}</div>
+                        <div className="notif-row-body">
+                          <div className="notif-title">{n.title}</div>
+                          <div className="notif-msg-text">
+                            {n.message}
+                            {n.type==='warning' && <span className="notif-failed-pill">{n.title.includes('Passed') ? 'Passed' : 'Failed'}</span>}
+                          </div>
+                          <div className="notif-time-text">{new Date(n.time).toLocaleString()}</div>
                         </div>
-                        {!n.read && <div style={{width:8, height:8, borderRadius:'50%', background:'var(--primary, #3b82f6)', marginTop:6}}></div>}
+                        {!n.read && <span className="notif-unread-dot" aria-hidden="true" />}
                       </div>
                     ))}
                   </div>
