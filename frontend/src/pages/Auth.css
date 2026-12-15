@@ -1149,3 +1149,187 @@
     border-radius: 50%;
   }
 }
+/* ================================================================
+   Login page polish — professional spacing & universal mobile fit.
+   Colors and layout structure are unchanged; only rhythm, sizing
+   and viewport-fit behaviour are refined here.
+================================================================ */
+
+/* --- Desktop rhythm --- */
+.login-card {
+  max-width: 460px;
+}
+
+.auth-form {
+  margin-top: 26px;
+  gap: 2px;
+}
+
+.input-group {
+  margin-bottom: 18px;
+}
+
+.auth-btn-primary {
+  margin-top: 8px;
+  min-height: 52px;
+  border-radius: 12px;
+  letter-spacing: 0.01em;
+}
+
+.auth-secure-note {
+  margin-top: 26px;
+}
+
+/* --- Universal mobile fit: fills every phone viewport gracefully --- */
+@media (max-width: 700px) {
+  .auth-main {
+    /* Content vertically centered when it fits, scrollable when it doesn't
+       (keyboard open / small phones). */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    min-height: 100dvh;
+    /* Stable viewport height: stops the layout jumping when the mobile
+       keyboard opens or the browser toolbar hides. */
+    min-height: 100svh;
+    padding: max(24px, env(safe-area-inset-top)) 22px max(30px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Horizontal breathing room on very narrow phones (<360px) */
+  .auth-main {
+    padding-left: clamp(16px, 6vw, 22px);
+    padding-right: clamp(16px, 6vw, 22px);
+  }
+
+  .auth-mobile-brand {
+    margin-bottom: clamp(28px, 7vh, 64px);
+    /* Never let the brand be pushed off-screen by short viewports */
+    margin-top: max(0px, env(safe-area-inset-top));
+  }
+
+  .login-card {
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .auth-title {
+    font-size: clamp(23px, 6.2vw, 30px);
+  }
+
+  .auth-subtitle {
+    font-size: 13px;
+  }
+
+  /* Inputs keep comfortable touch height on every device */
+  .auth-input {
+    min-height: 48px;
+    font-size: 16px; /* ≥16px stops iOS zoom-on-focus */
+  }
+
+  .auth-btn-primary {
+    min-height: 52px;
+    font-size: 15px;
+  }
+
+  .auth-secure-note,
+  .auth-footer {
+    padding-bottom: 2px;
+  }
+}
+
+/* Very small phones (iPhone SE / Android small) — tighter rhythm so
+   everything fits without feeling cramped. */
+@media (max-width: 520px) {
+  .auth-main {
+    padding-top: 22px;
+    padding-bottom: 24px;
+  }
+
+  .auth-mobile-brand .auth-logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .auth-mobile-brand {
+    font-size: 15px;
+    margin-bottom: clamp(24px, 6vh, 48px);
+  }
+
+  .auth-form {
+    margin-top: 22px;
+  }
+
+  .input-group {
+    margin-bottom: 15px;
+  }
+
+  .auth-switch {
+    margin-top: 20px;
+  }
+
+  .auth-activation-link {
+    margin-top: 10px;
+  }
+
+  .auth-secure-note {
+    margin-top: 18px;
+    font-size: 10px;
+  }
+}
+
+/* Landscape phones: center like a compact modal so fields are visible
+   above the fold instead of half-off-screen. */
+@media (max-width: 700px) and (orientation: landscape) {
+  .auth-main {
+    justify-content: center;
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+
+  .auth-mobile-brand {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-bottom: 0;
+    font-size: 14px;
+  }
+
+  .auth-mobile-brand .auth-logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .login-card {
+    max-width: 520px;
+  }
+
+  .auth-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+  }
+
+  .auth-form .auth-error {
+    grid-column: 1 / -1;
+  }
+
+  .auth-btn-primary {
+    grid-column: 1 / -1;
+    margin-top: 6px;
+  }
+}
+
+/* Foldables / tablets in portrait keep the split showcase */
+@media (min-width: 701px) and (max-width: 900px) {
+  .auth-showcase {
+    padding: clamp(26px, 4vw, 44px);
+  }
+
+  .auth-showcase-copy h1 {
+    font-size: clamp(30px, 3.4vw, 44px);
+  }
+}

@@ -1,5 +1,5 @@
-const CACHE = 'examcore-app-v11-offline';
-const IMAGE_CACHE = 'examcore-images-v5';
+const CACHE = 'examcore-app-v12-offline';
+const IMAGE_CACHE = 'examcore-images-v6';
 const APP_CACHE_PREFIX = 'examcore-app-';
 const IMAGE_CACHE_PREFIX = 'examcore-images-';
 const CORE = ['/', '/index.html', '/manifest.webmanifest'];
