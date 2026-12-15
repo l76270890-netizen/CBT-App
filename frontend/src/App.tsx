@@ -64,7 +64,7 @@ function AppShell() {
       if (saved && APP_PAGES.has(saved.page)) return saved
     } catch {}
     return {
-      page: window.location.pathname.replace(/\/+$/, '') === '/payment-received' ? 'paymentReceived' : 'landing',
+      page: window.location.pathname.replace(/\/+$/, '') === '/payment-received' ? 'paymentReceived' : 'login',
       selectedExam: null,
       testConfig: null,
     }
@@ -117,14 +117,14 @@ function AppShell() {
     }
     const saved = localStorage.getItem('cbt_user')
     if (saved) {
-      // if user exists and on landing/login/register, go home
-      if (['landing', 'login', 'register'].includes(initialAppState.page)) {
+      // if user exists and on login/register, go home
+      if (['login', 'register'].includes(initialAppState.page)) {
         setPage('home')
       }
     } else {
-      // no user - if on protected page, force to landing
-      if (!['landing', 'login', 'register', 'activation', 'paymentReceived'].includes(initialAppState.page)) {
-        setPage('landing')
+      // no user - if on protected page, force to login
+      if (!['login', 'register', 'activation', 'paymentReceived'].includes(initialAppState.page)) {
+        setPage('login')
       }
     }
     setCheckingAuth(false)
@@ -138,7 +138,9 @@ function AppShell() {
   }, [page, clearBlocked, isAdminApp])
 
   const navigateTo = (p: string) => {
-    const destination = p === 'study' ? 'classroom' : p
+    // Landing page is retired: any route to it now opens the login page.
+    const raw = p === 'study' ? 'classroom' : p
+    const destination = raw === 'landing' ? 'login' : raw
     if (isAdminApp && (p === 'home' || p === 'landing')) {
       setPage('admin')
       return

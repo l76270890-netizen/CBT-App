@@ -22,6 +22,7 @@ import BackChevron from '../components/BackChevron'
 import './Subjects.css'
 import { apiRequest, asArray } from '../api'
 import { loadCachedSubjectAvailability } from '../offline/questions'
+import { getSubjectIcon } from '../data/subjectIcons'
 import { offlineDb } from '../offline/db'
 import { useAuth } from '../context/AuthContext'
 
@@ -69,36 +70,8 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
     if (names.length) localStorage.setItem(subjectCacheKey, JSON.stringify(names))
   }
 
-  const iconMap: Record<string, typeof Atom> = {
-    'physics': Atom,
-    'principles of accounts': ReceiptText,
-    'principles of accounting': ReceiptText,
-    'accounting': ReceiptText,
-    'poa': ReceiptText,
-    'mathematics': Calculator,
-    'maths': Calculator,
-    'math': Calculator,
-    'use of english': BookOpen,
-    'english language': BookOpen,
-    'english': BookOpen,
-    'geography': Globe2,
-    'commerce': Store,
-    'literature': BookText,
-    'literature in english': BookText,
-    'economics': ChartNoAxesCombined,
-    'government': Landmark,
-    'crs': Cross,
-    'crk': Cross,
-    'christian religious studies': Cross,
-    'christian religious knowledge': Cross,
-    'chemistry': FlaskConical,
-    'agricultural science': Sprout,
-    'agriculture': Sprout,
-    'computer science': Monitor,
-    'computer studies': Monitor,
-    'biology': Dna,
-  }
-  const subjectIcon = (subject: string) => iconMap[subject.trim().toLowerCase()] || BookOpen
+  // Shared subject icon map (same icons as the Review page).
+  const subjectIcon = getSubjectIcon
   const subjectCategory = (subject: string) => {
     const name = subject.trim().toLowerCase()
     if (/geograph|civic|social|political/.test(name)) return 'Social Sciences'

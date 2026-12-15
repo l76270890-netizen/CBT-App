@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, ChevronDown, LayoutGrid, X } from 'lucide-react'
 import BackChevron from '../components/BackChevron'
+import { getSubjectIcon } from '../data/subjectIcons'
 import QuestionImage from '../components/QuestionImage'
 import './Review.css'
 import { answerLetter, toAnswerIndex } from '../answerUtils'
@@ -136,7 +137,7 @@ export default function Review({ setActivePage }: Props) {
           return (
             <section className="review-subject-group" key={subject} aria-label={`${subject} answers`}>
               <div className="review-subject-heading">
-                <BookOpen className="review-subject-icon" size={40} aria-hidden="true" />
+                {(() => { const SubjectIcon = getSubjectIcon(subject); return <SubjectIcon className="review-subject-icon" size={40} aria-hidden="true" /> })()}
                 <h2>{subject}</h2>
                 <span className="review-subject-score"><strong>{correctCount}</strong>/{entries.length} Correct</span>
               </div>
