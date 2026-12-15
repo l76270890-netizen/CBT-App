@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, type TouchEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { ArrowRight, BookOpen, Search, X, SlidersHorizontal, Flame, Trophy, Target, FileText,ClipboardCheck,
 BarChart3, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Clock3, Zap, Funnel } from 'lucide-react'
@@ -175,6 +175,31 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
     return () => window.clearInterval(intervalId)
   }, [heroPaused])
 
+  // Swipe the hero images with a finger on mobile: a mainly-horizontal drag
+  // moves to the next/previous slide. Vertical drags are left alone so normal
+  // page scrolling over the hero still works (see touch-action in Home.css).
+  const heroTouchStartRef = useRef<{ x: number; y: number } | null>(null)
+  const handleHeroTouchStart = (event: TouchEvent<HTMLElement>) => {
+    const touch = event.touches[0]
+    if (!touch) return
+    heroTouchStartRef.current = { x: touch.clientX, y: touch.clientY }
+    setHeroPaused(true)
+  }
+  const handleHeroTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    const start = heroTouchStartRef.current
+    heroTouchStartRef.current = null
+    setHeroPaused(false)
+    if (!start) return
+    const touch = event.changedTouches[0]
+    if (!touch) return
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy)) return
+    setActiveHeroSlide(current => dx < 0
+      ? (current + 1) % heroSlides.length
+      : (current - 1 + heroSlides.length) % heroSlides.length)
+  }
+
   const examTypeMatches = (dbType: string, key: string) => {
     const a = String(dbType || '').toLowerCase()
     const b = String(key || '').toLowerCase()
@@ -264,7 +289,7 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
           <h1 className="home-title">Welcome back, <span>{user?.username || 'Student'}</span></h1>
         </div>
       </div>
-       <section className="home-header" aria-label="Featured study images" onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)}>
+       <section className="home-header" aria-label="Featured study images" onMouseEnter={() => setHeroPaused(true)} onMouseLeave={() => setHeroPaused(false)} onTouchStart={handleHeroTouchStart} onTouchEnd={handleHeroTouchEnd}>
           <div className="hero-slides" aria-live="off">
             {heroSlides.map((slide, index) => (
               <img

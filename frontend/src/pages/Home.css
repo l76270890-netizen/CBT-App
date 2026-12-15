@@ -28,6 +28,13 @@ body {
   background: #1e1e1e;
 }
 
+/* Let horizontal finger swipes reach the hero touch handlers while vertical
+   page scrolling over the hero stays native browser scrolling. */
+.home-header,
+.home-header * {
+  touch-action: pan-y;
+}
+
 .hero-slide {
   position: absolute;
   inset: 0;
