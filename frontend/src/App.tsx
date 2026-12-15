@@ -39,6 +39,10 @@ const APP_PAGES = new Set([
   'review', 'classroom', 'dailyChallenge', 'account', 'practiceHistory', 'generalKnowledge', 'admin',
 ])
 
+// The admin frontend is a separate deployment; the student app never renders
+// the Admin Dashboard itself, it always hands off to this URL.
+const ADMIN_APP_URL = 'https://cbt-admin-phi.vercel.app'
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -61,7 +65,9 @@ function AppShell() {
     }
     try {
       const saved = JSON.parse(localStorage.getItem('examcore:app-state') || 'null')
-      if (saved && APP_PAGES.has(saved.page)) return saved
+      // The student app must not restore the admin page from saved state;
+      // admin lives only on its own deployment.
+      if (saved && APP_PAGES.has(saved.page) && (isAdminApp || saved.page !== 'admin')) return saved
     } catch {}
     return {
       page: window.location.pathname.replace(/\/+$/, '') === '/payment-received' ? 'paymentReceived' : 'login',
@@ -95,7 +101,12 @@ function AppShell() {
     }
     const handlePopState = (event: PopStateEvent) => {
       const previousPage = event.state?.examcorePage
-      if (typeof previousPage === 'string') setPage(previousPage)
+      if (typeof previousPage !== 'string') return
+      if (!isAdminApp && previousPage === 'admin') {
+        window.open(ADMIN_APP_URL, '_blank', 'noopener,noreferrer')
+        return
+      }
+      setPage(previousPage)
     }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
@@ -141,6 +152,10 @@ function AppShell() {
     // Landing page is retired: any route to it now opens the login page.
     const raw = p === 'study' ? 'classroom' : p
     const destination = raw === 'landing' ? 'login' : raw
+    if (!isAdminApp && p === 'admin') {
+      window.open(ADMIN_APP_URL, '_blank', 'noopener,noreferrer')
+      return
+    }
     if (isAdminApp && (p === 'home' || p === 'landing')) {
       setPage('admin')
       return
