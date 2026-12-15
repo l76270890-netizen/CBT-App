@@ -58,9 +58,9 @@
 
 .review-subject-tabs {
   display: flex;
-  gap: 8px;
+  gap: 20px;
   overflow-x: auto;
-  padding: 12px 16px;
+  padding: 0 16px;
   scrollbar-width: none;
 }
 
@@ -70,21 +70,26 @@
 
 .review-subject-tab {
   flex: 0 0 auto;
-  padding: 9px 13px;
-  border: 1px solid transparent;
-  border-radius: 999px;
+  padding: 10px 4px 11px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
   background: transparent;
-  color: var(--text-secondary, #8f9091);
+  color: var(--text-secondary, #a1a1aa);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .review-subject-tab.active {
-  border-color: var(--primary, #1d4be3);
-  background: var(--primary, #1d4be3);
-  color: #fff;
+  border-bottom-color: var(--primary, #1d4be3);
+  color: var(--text-main, #fff);
+}
+
+.review-subject-tab:focus-visible {
+  outline: 2px solid var(--primary, #1d4be3);
+  outline-offset: -2px;
 }
 
 .review-list {
@@ -474,8 +479,7 @@
   }
 
   .review-subject-tabs {
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding: 10px 16px 0;
   }
 
   .review-controls {

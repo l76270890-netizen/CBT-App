@@ -207,7 +207,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: transparent;
+  background: rgba(29, 75, 227, 0.2);
   color: #1E5EFF;
   transition: 0.15s;
 }
@@ -219,7 +219,7 @@
 }
 
 .subject-card.selected .subject-icon-wrap {
-  background: transparent;
+  background: rgba(29, 75, 227, 0.2);
   color: #1E5EFF;
 }
 
@@ -653,7 +653,7 @@
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    background: rgba(29, 75, 227, 0.14);
+    background: rgba(29, 75, 227, 0.2);
     color: var(--primary-soft);
     align-self: start;
     align-items: flex-start;
@@ -806,7 +806,7 @@
     height: 56px;
     box-sizing: border-box;
     padding: 0 26px;
-    display: flex;
+    display: none;
     align-items: center;
     gap: 9px;
     border-bottom: 1px solid var(--border);
