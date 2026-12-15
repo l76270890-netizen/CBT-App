@@ -400,7 +400,8 @@
 .step-badge,
 .category-pills,
 .subject-toolbar,
-.alert-chevron {
+.alert-chevron,
+.subject-brandbar {
   display: none;
 }
 
@@ -783,9 +784,401 @@
   .subject-card-flag,
   .step-badge,
   .category-pills,
-  .subject-toolbar,
   .alert-chevron,
+  .section-count-badge,
+  .subject-meta-desktop,
   .topbar-title-row .step-badge {
     display: none !important;
+  }
+
+  .subject-toolbar {
+    display: contents !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .exams-page1 {
+    background: #101729;
+    color: #e8edf7;
+  }
+
+  .subject-brandbar {
+    height: 56px;
+    box-sizing: border-box;
+    padding: 0 26px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border-bottom: 1px solid #263349;
+    background: #1e293b;
+    color: #f0f4fb;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 750;
+  }
+
+  .subject-brand-mark {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(140, 180, 255, 0.55);
+    border-radius: 7px;
+    background: #1d4be3;
+    color: #fff;
+  }
+
+  .exams-topbar {
+    max-width: 1280px;
+    padding: 28px 26px 8px;
+  }
+
+  .topbar-main {
+    justify-content: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .topbar-copy {
+    flex: 1;
+  }
+
+  .topbar-title-row {
+    gap: 12px;
+  }
+
+  .topbar-main h1 {
+    font-family: 'Inter', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .topbar-main p {
+    color: #aab4c7;
+  }
+
+  .back-btn1 {
+    border-radius: 10px;
+    background: #1e293b;
+    border-color: #334155;
+  }
+
+  .step-badge,
+  .count-badge {
+    background: rgba(29, 75, 227, 0.16);
+    border: 1px solid rgba(75, 129, 255, 0.38);
+    color: #91b6ff;
+    font-family: 'Inter', sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .step-badge {
+    font-size: 12px;
+    padding: 5px 11px;
+  }
+
+  .subject-toolbar {
+    gap: 18px;
+    margin: 0 0 24px;
+  }
+
+  .subject-toolbar .search-wrapper.small {
+    max-width: none;
+    min-width: 260px;
+    height: 40px;
+    background: #1e293b;
+    border-color: #334155;
+    border-radius: 11px;
+  }
+
+  .subject-toolbar .search-wrapper.small input {
+    color: #e8edf7;
+  }
+
+  .subject-toolbar .search-wrapper.small input::placeholder {
+    color: #9aa8bf;
+  }
+
+  .category-pills {
+    flex: 1;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .category-pill {
+    padding: 7px 12px;
+    background: #1e293b;
+    border-color: #334155;
+    color: #c1ccdc;
+    white-space: nowrap;
+  }
+
+  .category-pill.active {
+    background: #1d4be3;
+    border-color: #3478ff;
+  }
+
+  .exams-topbar .alert-card {
+    max-width: none;
+    min-height: 48px;
+    margin: 0;
+    background: rgba(29, 75, 227, 0.12);
+    border-color: rgba(75, 129, 255, 0.38);
+    border-radius: 11px;
+    padding: 10px 15px;
+  }
+
+  .exams-topbar .alert-icon {
+    width: 20px;
+    height: 20px;
+    background: transparent;
+    border: 2px solid #6fa2ff;
+    color: #9dc0ff;
+    font-size: 12px;
+  }
+
+  .exams-topbar .alert-text {
+    color: #d3def1;
+  }
+
+  .alert-chevron {
+    color: #91a8ce;
+  }
+
+  .subject-section {
+    max-width: 1280px;
+    padding: 16px 26px 0;
+  }
+
+  .subject-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0 14px;
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    letter-spacing: -0.2px;
+  }
+
+  .section-count-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 21px;
+    padding: 0 8px;
+    border: 1px solid #334155;
+    border-radius: 999px;
+    background: #1e293b;
+    color: #aebbd0;
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0;
+  }
+
+  .subject-list,
+  .recent-subject-list,
+  .jamb-page .subject-list,
+  .jamb-page .recent-subject-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 0;
+  }
+
+  .subject-card {
+    min-height: 82px;
+    padding: 14px 16px;
+    background: #1e293b;
+    border-color: #334155;
+    border-radius: 12px;
+    color: #f0f4fb;
+    gap: 12px;
+  }
+
+  .subject-card:hover {
+    background: #243248;
+    border-color: #526782;
+  }
+
+  .subject-card.selected,
+  .jamb-page .subject-card.selected {
+    background: rgba(29, 75, 227, 0.2);
+    border: 2px solid #3980ff;
+    box-shadow: 0 0 0 1px rgba(57, 128, 255, 0.12);
+  }
+
+  .subject-icon-wrap,
+  .jamb-page .subject-card.selected .subject-icon-wrap {
+    width: 42px;
+    height: 42px;
+    align-items: center;
+    border: 1px solid rgba(101, 151, 255, 0.28);
+    border-radius: 10px;
+    background: rgba(55, 107, 208, 0.2);
+    color: #91b6ff;
+  }
+
+  .subject-icon-wrap svg {
+    width: 23px;
+    height: 23px;
+  }
+
+  .subject-details {
+    align-self: center;
+  }
+
+  .subject-name {
+    color: #f0f4fb;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .subject-meta,
+  .jamb-page .subject-meta {
+    display: block;
+    margin-top: 4px;
+    color: #a5b1c4;
+    font-size: 11px;
+  }
+
+  .subject-meta-legacy {
+    display: none;
+  }
+
+  .subject-meta-desktop {
+    display: block;
+  }
+
+  .jamb-page .subject-card-flag {
+    display: none;
+  }
+
+  .jamb-page .recent-subject-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .jamb-page .recent-subject-list .subject-card {
+    min-height: 142px;
+    padding: 16px 17px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto;
+    grid-template-areas:
+      'icon flag flag'
+      'details details chevron';
+    align-items: start;
+    gap: 8px 12px;
+  }
+
+  .jamb-page .recent-subject-list .subject-icon-wrap {
+    grid-area: icon;
+  }
+
+  .jamb-page .recent-subject-list .subject-card-flag {
+    grid-area: flag;
+    display: inline-flex;
+    justify-self: end;
+    padding: 3px 8px;
+    border: 1px solid #3a4b64;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    color: #aebbd0;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+
+  .jamb-page .recent-subject-list .subject-details {
+    grid-area: details;
+    align-self: end;
+  }
+
+  .jamb-page .recent-subject-list .subject-name {
+    font-size: 16px;
+  }
+
+  .jamb-page .recent-subject-list .subject-chevron {
+    grid-area: chevron;
+    align-self: end;
+    width: 28px;
+    height: 28px;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #aab8cf;
+  }
+
+  .jamb-page .recent-subject-list .subject-card.selected .subject-card-flag {
+    border-color: rgba(103, 160, 255, 0.42);
+    background: rgba(57, 128, 255, 0.22);
+    color: #a8c9ff;
+  }
+
+  .jamb-page .recent-subject-list .subject-card.selected .subject-chevron {
+    background: #1d4be3;
+    border-color: #1d4be3;
+    color: #fff;
+  }
+
+  .jamb-page .recent-subject-list .checkbox {
+    display: none;
+  }
+
+  .jamb-page section[aria-labelledby="all-subjects-heading"] .subject-card {
+    min-height: 78px;
+    display: flex;
+    padding: 12px 16px;
+    gap: 14px;
+    border-radius: 11px;
+  }
+
+  .jamb-page section[aria-labelledby="all-subjects-heading"] .subject-icon-wrap {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+  }
+
+  .jamb-page section[aria-labelledby="all-subjects-heading"] .subject-chevron {
+    color: #8290a6;
+  }
+
+  .recent-subject-empty {
+    color: #a5b1c4;
+  }
+
+  .sticky-continue {
+    background: #1e293b;
+    border-color: #334155;
+  }
+
+  .sticky-continue .btn-continue {
+    min-width: 260px;
+    padding: 13px 22px;
+    border-radius: 999px;
+    color: #fff;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .subject-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .subject-toolbar .search-wrapper.small {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .category-pills {
+    flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 1100px) {
+  .jamb-page .recent-subject-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .jamb-page section[aria-labelledby="all-subjects-heading"] .subject-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

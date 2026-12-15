@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Atom,
   BookOpen,
@@ -43,6 +43,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
   const isEnglishSubject = (name: string) => /^(use of )?english( language)?$/i.test(String(name || '').trim())
   const [selectedSubjects, setSelectedSubjects] = useState<SubjectItem[]>([])
   const [search, setSearch] = useState("")
+  const [activeCategory, setActiveCategory] = useState("All Subjects")
   const [subjects, setSubjects] = useState<SubjectItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
@@ -98,6 +99,21 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
     'biology': Dna,
   }
   const subjectIcon = (subject: string) => iconMap[subject.trim().toLowerCase()] || BookOpen
+  const subjectCategory = (subject: string) => {
+    const name = subject.trim().toLowerCase()
+    if (/geograph|civic|social|political/.test(name)) return 'Social Sciences'
+    if (/physics|chemistry|biology|mathemat|agricultur|computer|science/.test(name)) return 'Sciences'
+    if (/account|commerce|econom|business|marketing/.test(name)) return 'Commercial'
+    if (/english|literature|government|history|religious|crs|crk|french|music/.test(name)) return 'Arts'
+    return 'General'
+  }
+  const subjectMeta = (item: SubjectItem) => {
+    const availableYears = item.years === 'No questions yet' ? 0 : item.years.split(',').length
+    return availableYears
+      ? `${availableYears} years available • ${item.questions.toLocaleString()} questions`
+      : `No questions yet • ${item.questions.toLocaleString()} questions`
+  }
+  const categories = ['All Subjects', 'Sciences', 'Commercial', 'Arts', 'Social Sciences', 'General']
 
   useEffect(() => {
     const fetchSubjects = async () => {
@@ -106,6 +122,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
       setSubjects([])
       setSelectedSubjects([])
       setSearch("")
+      setActiveCategory("All Subjects")
       setRecentTouched(false)
       setRecentLoaded(false)
       recentInitializedRef.current = false
@@ -286,7 +303,12 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
     setSelectedSubjects(initial.slice(0, maxSubjects))
   }, [isJamb, isCbt, maxSubjects, recentLoaded, recentlyAttempted, subjects])
 
-  const filtered = useMemo(() => { if (!search) return subjects; return subjects.filter(s => s.subject.toLowerCase().includes(search.toLowerCase())) }, [search, subjects])
+  const matchesFilters = (item: SubjectItem) => (
+    item.subject.toLowerCase().includes(search.toLowerCase()) &&
+    (activeCategory === 'All Subjects' || subjectCategory(item.subject) === activeCategory)
+  )
+  const filtered = subjects.filter(matchesFilters)
+  const filteredRecentlyAttempted = recentlyAttempted.filter(matchesFilters)
   const toggleSubject = (subjectData: SubjectItem) => {
     setSelectionError("")
     if (isJamb) {
@@ -403,32 +425,49 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
 
   return (
     <div className={`exams-page1${isJamb ? ' jamb-page' : ''}${isCbt ? ' cbt-page' : ''}`}>
+      <header className="subject-brandbar">
+        <span className="subject-brand-mark"><BookOpen size={18} /></span>
+        <span>ExamCore</span>
+      </header>
       <div className="exams-topbar">
         <div className="topbar-main">
           <button className="back-btn1" onClick={() => setActivePage('home')}><ArrowLeft size={18} /></button>
-          <div><h1>{selectedExam}</h1><p>{isJamb ? 'Select 1 subject' : isCbt ? 'Select exactly 4 subjects — English Language required' : `Select ${maxSubjects} subjects`}</p></div>
+          <div className="topbar-copy">
+            <div className="topbar-title-row">
+              <h1>{selectedExam}</h1>
+              <span className="step-badge">Step 1 of 3: Subject</span>
+            </div>
+            <p>{isJamb ? 'Select 1 subject' : isCbt ? 'Select exactly 4 subjects — English Language required' : `Select ${maxSubjects} subjects`}</p>
+          </div>
           {!isJamb && <div className="count-badge">{selectedSubjects.length}/{maxSubjects}</div>}
         </div>
-        <div className="search-wrapper small"><Search size={16} className="search-icon" /><input placeholder="Search subject..." value={search} onChange={e => setSearch(e.target.value)} /></div>
+        <div className="subject-toolbar">
+          <div className="search-wrapper small"><Search size={16} className="search-icon" /><input placeholder="Search subjects like Mathematics, Physics, English..." value={search} onChange={e => setSearch(e.target.value)} /></div>
+          <div className="category-pills" aria-label="Filter subjects by category">
+            {categories.map(category => (
+              <button key={category} type="button" className={`category-pill${activeCategory === category ? ' active' : ''}`} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category}</button>
+            ))}
+          </div>
+        </div>
         {selectionError && <div className="alert-card" role="alert" style={{borderColor:"#ef4444"}}><div className="alert-icon">!</div><div className="alert-text">{selectionError}</div></div>}
-        <div className="alert-card"><div className="alert-icon">i</div><div className="alert-text">{isJamb ? 'Choose one JAMB subject to continue to Question Years.' : isCbt ? 'CBT requires exactly 4 subjects. English Language is compulsory; Literature in English is optional.' : `Subjects for ${selectedExam}. Year-specific availability is applied on the next step.`}</div></div>
+        <div className="alert-card"><div className="alert-icon">i</div><div className="alert-text">{isJamb ? 'Choose one JAMB subject to continue to Question Years.' : isCbt ? 'CBT requires exactly 4 subjects. English Language is compulsory; Literature in English is optional.' : `Subjects for ${selectedExam}. Year-specific availability is applied on the next step.`}</div><span className="alert-chevron" aria-hidden="true"><ChevronRight size={17} /></span></div>
       </div>
       {loading ? <div className="no-result">Loading {selectedExam} subjects...</div> :
         loadError ? <div className="no-result" role="alert">{loadError}</div> : subjects.length === 0 ? <div className="no-result">No subjects for {selectedExam}. Add in Admin.</div> :
           <>
             <section className="subject-section" aria-labelledby="recent-subjects-heading">
-              <h2 id="recent-subjects-heading" className="subject-section-heading">Recently Attempted</h2>
-              {recentlyAttempted.length ? (
+              <h2 id="recent-subjects-heading" className="subject-section-heading">Recently Attempted <span className="section-count-badge">{recentlyAttempted.length} subjects</span></h2>
+              {filteredRecentlyAttempted.length ? (
                 <div className="subject-list recent-subject-list">
-                  {recentlyAttempted
-                    .filter(item => item.subject.toLowerCase().includes(search.toLowerCase()))
+                  {filteredRecentlyAttempted
                     .map((item) => {
                       const Icon = subjectIcon(item.subject)
                       const selected = isSelected(item.subject)
                       return (
                         <button key={`recent-${item.subject}`} type="button" className={`subject-card ${selected ? 'selected' : ''} ${item.required ? 'required' : ''}`} aria-pressed={selected} onClick={() => toggleRecentSubject(item)}>
                           <span className="subject-icon-wrap"><Icon size={20} /></span>
-                          <span className="subject-details"><span className="subject-name">{item.subject}{item.required && <span className="required-badge">REQUIRED</span>}</span>{!isJamb && <span className="subject-meta">{item.questions} Questions{!isCbt && <> • {item.years}</>}</span>}</span>
+                          <span className="subject-card-flag">{subjectCategory(item.subject)}</span>
+                          <span className="subject-details"><span className="subject-name">{item.subject}{item.required && <span className="required-badge">REQUIRED</span>}</span>{!isJamb && <span className="subject-meta subject-meta-legacy">{item.questions} Questions{!isCbt && <> • {item.years}</>}</span>}<span className="subject-meta subject-meta-desktop">{subjectMeta(item)}</span></span>
                           <span className="checkbox" aria-hidden="true">{selected && <Check size={14} />}</span>
                           <span className="subject-chevron" aria-hidden="true"><ChevronRight size={20} /></span>
                         </button>
@@ -436,11 +475,11 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
                     })}
                 </div>
               ) : (
-                <p className="recent-subject-empty">{search ? 'No recently attempted subjects match your search.' : 'No attempted subjects yet.'}</p>
+                <p className="recent-subject-empty">{recentlyAttempted.length ? 'No recently attempted subjects match your filters.' : 'No attempted subjects yet.'}</p>
               )}
             </section>
             <section className="subject-section" aria-labelledby="all-subjects-heading">
-              <h2 id="all-subjects-heading" className="subject-section-heading">All Subjects</h2>
+              <h2 id="all-subjects-heading" className="subject-section-heading">All Subjects <span className="section-count-badge">{subjects.length} total</span></h2>
               {filtered.length ? (
                 <div className="subject-list">
                   {filtered.map((item) => {
@@ -449,7 +488,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
                     return (
                       <button key={item.subject} type="button" className={`subject-card ${selected ? 'selected' : ''} ${item.required ? 'required' : ''} ${allSubjectsLocked ? 'locked' : ''}`} aria-pressed={selected} aria-disabled={allSubjectsLocked || undefined} onClick={() => toggleAllSubject(item)}>
                         <span className="subject-icon-wrap"><Icon size={20} /></span>
-                        <span className="subject-details"><span className="subject-name">{item.subject}{item.required && <span className="required-badge">REQUIRED</span>}</span>{!isJamb && <span className="subject-meta">{item.questions} Questions{!isCbt && <> • {item.years}</>}</span>}</span>
+                        <span className="subject-details"><span className="subject-name">{item.subject}{item.required && <span className="required-badge">REQUIRED</span>}</span>{!isJamb && <span className="subject-meta subject-meta-legacy">{item.questions} Questions{!isCbt && <> • {item.years}</>}</span>}<span className="subject-meta subject-meta-desktop">{subjectMeta(item)}</span></span>
                         <span className="checkbox" aria-hidden="true">{selected && <Check size={14} />}</span>
                         <span className="subject-chevron" aria-hidden="true"><ChevronRight size={20} /></span>
                       </button>
