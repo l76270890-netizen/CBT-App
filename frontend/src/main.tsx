@@ -4,6 +4,7 @@ import App from './App.tsx'
 import './index.css'
 import { startOfflineSync } from './offline/sync.ts'
 import { startBackgroundSync } from './offline/autosync.ts'
+import { initInstallPrompt } from './pwaInstall.ts'
 
 // Build marker: confirm in the browser console which bundle is running.
 // Must read "offline-sync-3" (no question deletion) on the fixed build.
@@ -11,6 +12,7 @@ console.info('[ExamCore] build offline-sync-3 (permanent offline question bank)'
 
 startOfflineSync()
 startBackgroundSync()
+initInstallPrompt()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

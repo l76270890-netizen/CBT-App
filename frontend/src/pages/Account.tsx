@@ -237,7 +237,7 @@ export default function Account({ setActivePage }: Props) {
     { id: 'profile', label: 'Edit Profile', icon: User, desc: 'Update your name', action: handleEditName },
     { id: 'download', label: 'Practice History', icon: Download, desc: `${practiced} exams completed`, action: () => setActivePage('practiceHistory') },
     { id: 'settings', label: 'Settings', icon: Settings, desc: 'Notifications and preferences', action: () => alert('More settings coming soon') },
-    { id: 'admin', label: 'Admin Dashboard', icon: Shield, desc: 'Manage exams and students', action: () => setActivePage('admin') },
+    { id: 'admin', label: 'Admin Dashboard', icon: Shield, desc: 'Manage exams and students', action: () => window.open('https://cbt-admin-phi.vercel.app', '_blank', 'noopener,noreferrer') },
     { id: 'help', label: 'Help & Support', icon: HelpCircle, desc: 'Chat with us', action: () => window.open('https://wa.me/2340000000000', '_blank', 'noopener,noreferrer') },
     { id: 'about', label: 'About Us', icon: Info, desc: 'Version 2.0 • EXAMCORE', action: () => alert('EXAMCORE v2 • Made for Nigerian students 🇳🇬') },
   ]
