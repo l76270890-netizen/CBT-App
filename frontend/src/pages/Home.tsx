@@ -261,6 +261,7 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
       mode: 'exam',
       showAnswers: false,
       fromStudy: false,
+      dailyChallenge: undefined,
       topic: 'All Topics',
       jambFlow: String(resolvedType).toUpperCase() === 'JAMB',
       jambLockedSelection: false,

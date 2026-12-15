@@ -42,6 +42,12 @@ export default function Test({ setActivePage, testConfig }: Props) {
   const getSubjectName = (s: any) => typeof s === 'string'? s : s?.subject || s?.name || 'General'
   const subjectsList: string[] = (testConfig.subjects || []).map(getSubjectName).filter(Boolean)
   const examType = testConfig.examType || 'JAMB'
+  // A run only counts as the Daily Challenge when it was launched as one.
+  // The dailyChallenge flag can leak into later exam configs through spread
+  // updates/persisted state, and must never block a normal exam or study run.
+  const dailyDate = testConfig.dailyChallenge?.date && examType === 'Daily Challenge'
+    ? testConfig.dailyChallenge.date
+    : null
   const titleVal = testConfig.examTitle || testConfig.title || examType
   const configuredTopic = String((testConfig as any).topic || '').trim()
   const filterTopic = configuredTopic && configuredTopic !== 'All Topics' ? configuredTopic : null
@@ -83,9 +89,9 @@ export default function Test({ setActivePage, testConfig }: Props) {
       // Daily Challenge single-submit guard: once today's challenge has been
       // completed, a stale start (e.g. retake) must not open it again. A start
       // marked after the completion belongs to a fresh attempt in progress.
-      if (testConfig.dailyChallenge?.date) {
-        const done = getDailyCompletion(testConfig.dailyChallenge.date)
-        const startedAt = loadDailyStartedAt(testConfig.dailyChallenge.date)
+      if (dailyDate) {
+        const done = getDailyCompletion(dailyDate)
+        const startedAt = loadDailyStartedAt(dailyDate)
         const completedAt = done ? new Date(done.completedAt).getTime() : 0
         if (done && (startedAt == null || startedAt < completedAt)) {
           setDailyBlocked(true)
@@ -412,12 +418,11 @@ export default function Test({ setActivePage, testConfig }: Props) {
     }
     if (testConfig.fromStudy) {
       try {
-        if (testConfig.dailyChallenge?.date) {
+        if (dailyDate) {
           // Daily Challenge: record completion locally (single-submit guard +
           // history + streak) and queue a deduplicated activity for sync.
           // The clientActivityId is fixed per student/day, so retrying the
           // sync can never create a duplicate server record.
-          const dailyDate = testConfig.dailyChallenge.date
           const dailyUserId = currentUserId()
           recordDailyCompletion({
             date: dailyDate,
@@ -606,7 +611,7 @@ export default function Test({ setActivePage, testConfig }: Props) {
     <div className="test-page1">
       <div className="test-header">
         <div className="test-header-main">
-          <button className="exit-btn" aria-label="Exit test" onClick={()=>{if(confirm('Exit?')) setActivePage(testConfig.dailyChallenge ? 'dailyChallenge' : (testConfig.fromStudy ? 'classroom' : ((testConfig as any).subjectQuotas ? 'subjects' : 'testConfig')))}}>‹</button>
+          <button className="exit-btn" aria-label="Exit test" onClick={()=>{if(confirm('Exit?')) setActivePage(dailyDate ? 'dailyChallenge' : (testConfig.fromStudy ? 'classroom' : ((testConfig as any).subjectQuotas ? 'subjects' : 'testConfig')))}}>‹</button>
           <div className="test-title-block">
             <h1 className="test-title">{titleVal}</h1>
             <p className="test-header-subtitle">{testConfig.examType} · {q.subject}</p>

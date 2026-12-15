@@ -1153,8 +1153,21 @@
   .sticky-continue .btn-continue {
     min-width: 260px;
     padding: 13px 22px;
+    border: none;
     border-radius: 999px;
+    background: #1d4be3;
     color: #fff;
+    cursor: pointer;
+  }
+
+  .sticky-continue .btn-continue:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  .sticky-continue .btn-continue:disabled {
+    background: #2a2a2a;
+    color: #6b7280;
+    cursor: not-allowed;
   }
 }
 
