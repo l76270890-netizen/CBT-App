@@ -1,8 +1,8 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { ArrowRight, Clock, Timer, BookCheck, GraduationCap, Check, Download, Grid3X3, Pencil, ChevronDown, Layers, X } from 'lucide-react'
+import { ArrowRight, Clock, Timer, BookCheck, Check, Grid3X3, Pencil, ChevronDown, Layers, X } from 'lucide-react'
 import BackChevron from '../components/BackChevron'
 import type { TestConfigType } from '../types'
-import { downloadQuestionsForTest, loadCachedQuestions } from '../offline/questions'
+import { loadCachedQuestions } from '../offline/questions'
 import { getAllQuestions } from '../offline/indexedDB'
 import { apiRequest } from '../api'
 import './TestConfig.css'
@@ -22,7 +22,7 @@ const hasYearAvailability = (subjects: SubjectLike[]) =>
 
 export default function TestConfig({ setActivePage, testConfig, setTestConfig, selectedExam }: Props) {
   const [mode, setMode] = useState<'exam' | 'practice'>(testConfig.mode)
-  const [difficulty, setDifficulty] = useState(testConfig.difficulty || 'General')
+  const difficulty = testConfig.difficulty || 'General'
   const [topic, setTopic] = useState(testConfig.topic || 'All Topics')
   const [topicSubject, setTopicSubject] = useState(testConfig.topicSubject || testConfig.subject || testConfig.selectedSubject || '')
   const [topicFocusActive, setTopicFocusActive] = useState(!!testConfig.topicFocus)
@@ -35,8 +35,6 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
   const [randomMix, setRandomMix] = useState(!!testConfig.randomMix)
   const [duration, setDuration] = useState<number>(testConfig.duration || 60)
   const [questionCount, setQuestionCount] = useState<number>(testConfig.questionCount || 0)
-  const [downloading, setDownloading] = useState(false)
-  const [downloadError, setDownloadError] = useState('')
   const [closing, setClosing] = useState(false)
   const yearAdjustedRef = useRef<string>('')
   const closeTimerRef = useRef<number | null>(null)
@@ -400,33 +398,6 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
     setActivePage('test')
   }
 
-  const handleDownload = async () => {
-    const offlineConfig: TestConfigType = {
-      ...testConfig,
-      examId: selectedExam?.id || testConfig.examId || testConfig.customExamId || '',
-      subjects: subjectsForYear,
-      totalQuestions: totalQuestions,
-      questionCount,
-      year: effectiveYear || year,
-      randomMix,
-      duration: effectiveDuration,
-      mode,
-      difficulty,
-      topic,
-      topicSubject: topicSubjectName,
-      topicFocus: topicFocusActive,
-    }
-    setDownloading(true)
-    setDownloadError('')
-    try {
-      await downloadQuestionsForTest(offlineConfig)
-    } catch {
-      setDownloadError('Could not save this question pack.')
-    } finally {
-      setDownloading(false)
-    }
-  }
-
   const selectedSubjectNames = subjectsForYear.map(s => s.subject).filter(Boolean)
   const mobileSubjectTitle = isJambFlow
     ? lockedSubject || testConfig.examType || 'Exam'
@@ -647,43 +618,12 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
         <div className="desktop-duration-summary"><Clock size={14}/> {effectiveDuration} mins • ~{timePerQuestion}s per question</div>
       </div>
 
-      <div className="config-card highlight">
-        <h3>Selected Subjects</h3>
-        <div className="selected-subjects-list">
-         {subjectsForYear.map((s: any) => {
-           const name = subjectName(s)
-           const qs = `${s.questions} Qs • ${s.years || ''}`
-           return (
-            <div key={name} className="selected-subject-item">
-              <span className="s-name">{name}</span>
-              <span className="s-q">{qs}</span>
-            </div>
-           )
-         })}
-         {subjectsForYear.length === 0 && <div className="selected-subject-item"><span className="s-name">No subjects available for this year.</span></div>}
-        </div>
-        <div className="total-q"><span>Total</span><b>{jambTotal} Qs • {effectiveDuration} mins</b></div>
-        {availabilityKnown && <p style={{margin:'8px 0 0', fontSize:12, color:'#8f9091'}}>Subjects and question counts update automatically when you change the year.</p>}
-        {countExceedsBank && <p style={{margin:'8px 0 0', fontSize:12, color:'var(--danger-text, #fca5a5)'}}>Only {jambTotal} questions are available for the selected subjects. The timer has been adjusted to fit the available bank.</p>}
-      </div>
-
       <div className="config-card">
-        <h3 className="account-title"><GraduationCap size={16}/> Test Settings</h3>
-        <div className="config-row"><label>Difficulty</label><select className="config-select small" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="General">General</option><option value="Easy">Easy</option><option value="Normal">Normal</option><option value="Hard">Hard</option></select></div>
         <button type="button" className="focus-btn topic-picker-launch" aria-label={`Focus on a topic. Current selection: ${topic}`} aria-haspopup="dialog" onClick={() => setTopicSheetOpen(true)}>
           Focus on a topic
           <span>{topic} · {topicLoading ? 'Loading topics' : `${focusedTotalQuestions} questions`}</span>
         </button>
       </div>
-
-          <div className="config-card">
-            <h3><Download size={14}/> Question pack</h3>
-            <p style={{margin:'0 0 10px', fontSize:13}}>Save this test's questions and diagrams to this device.</p>
-            <button type="button" className="dur-btn" onClick={handleDownload} disabled={downloading || noAvailable || !subjectsForYear.length || totalQuestions <= 0} style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,width:'100%',padding:'12px'}}>
-              <Download size={16}/> Save question pack
-            </button>
-            {downloadError && <p role="alert" style={{margin:'10px 0 0',fontSize:12,color:'var(--danger, #ef4444)'}}>{downloadError}</p>}
-          </div>
 
           {noAvailable && <div className="config-card" style={{borderColor:'var(--danger, #7f1d1d)', color:'var(--danger-text, #fca5a5)'}}>No questions are available for the selected subjects in any year. Go back and choose different subjects.</div>}
       <footer className="desktop-config-footer">
