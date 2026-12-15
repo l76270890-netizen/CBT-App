@@ -477,7 +477,7 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
           </div>
         </div>
       </header>
-      {showNotif && <div style={{position:'fixed', inset:0, zIndex:90}} onClick={()=>setShowNotif(false)}></div>}
+      {showNotif && <div style={{position:'fixed', inset:0, zIndex:40}} onClick={()=>setShowNotif(false)}></div>}
       <div className={`sidebar-overlay ${menuOpen? 'show' : ''}`} onClick={() => setMenuOpen(false)}></div>
       <aside className={`sidebar ${menuOpen? 'open' : ''}${sidebarCollapsed ? ' collapsed' : ''}`}>
         <div className="sidebar-header">
