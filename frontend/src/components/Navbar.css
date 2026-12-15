@@ -1252,7 +1252,7 @@ body {
   letter-spacing: 0.6px;
   white-space: nowrap;
 }/* ================================================================
-   Notification dropdown — dark panel matching the reference design
+   Notification dropdown â€” dark panel matching the reference design
    ================================================================ */
 .notif-dropdown {
   position: absolute;
@@ -1328,7 +1328,7 @@ body {
   color: #fecaca;
 }
 
-/* Scrollable list — the panel keeps its header pinned while rows scroll */
+/* Scrollable list â€” the panel keeps its header pinned while rows scroll */
 .notif-dropdown-list {
   flex: 1 1 auto;
   min-height: 0;
@@ -1389,70 +1389,6 @@ body {
   background: #dcfce7;
   color: #16a34a;
 }
-
-/* Install-app help popover (iOS / manual install instructions) */
-.install-help-popover {
-  position: absolute;
-  top: calc(100% + 12px);
-  right: 0;
-  z-index: 100;
-  width: min(300px, calc(100vw - 24px));
-  padding: 16px;
-  border: 1px solid #2a2a2a;
-  border-radius: 16px;
-  background: #1e1e1e;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-  color: #fff;
-  text-align: left;
-}
-
-.install-help-popover h4 {
-  margin: 0 0 6px;
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.install-help-popover p {
-  margin: 0 0 10px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: #8f9091;
-}
-
-.install-help-popover ol {
-  margin: 0 0 14px;
-  padding-left: 18px;
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: #fff;
-}
-
-.install-help-popover ol li::marker {
-  color: #8f9091;
-}
-
-.install-help-popover ol svg {
-  vertical-align: -2px;
-  margin-right: 2px;
-}
-
-.install-help-close {
-  width: 100%;
-  padding: 9px 14px;
-  border: 0;
-  border-radius: 10px;
-  background: #1d4be3;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.install-help-close:hover {
-  filter: brightness(1.08);
-}
-
 .notif-row-icon.warning {
   background: #fef3c7;
   color: #d97706;

@@ -1,12 +1,11 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Home, FileText, BookOpen, History, User, LogOut, Bell, Menu, X, ChevronRight, Edit2, CheckCheck, Trash2, Search, Funnel, PanelLeftClose, PanelLeftOpen, ChartNoAxesColumnIncreasing, MoonStar, Mail, LockKeyhole, Sun, Trophy, AlertTriangle, Megaphone, Eye, EyeOff, CalendarCheck, Download, Share, Plus } from 'lucide-react'
+import { Home, FileText, BookOpen, History, User, LogOut, Bell, Menu, X, ChevronRight, Edit2, CheckCheck, Trash2, Search, Funnel, PanelLeftClose, PanelLeftOpen, ChartNoAxesColumnIncreasing, MoonStar, Mail, LockKeyhole, Sun, Trophy, AlertTriangle, Megaphone, Eye, EyeOff, CalendarCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../theme'
 import './Navbar.css'
 import { API_URL } from '../config'
 import { apiRequest, asArray } from '../api'
 import { isDevMode, isDevUser } from '../devMode'
-import { canPromptInstall, isIOSDevice, promptAppInstall, shouldShowInstall, subscribeInstall } from '../pwaInstall'
 
 type Notif = { id: string; title: string; message: string; time: string; read: boolean; type: 'success'|'info'|'warning'; page?: string }
 type ProfileEdit = 'username' | 'email' | 'password' | null
@@ -56,21 +55,6 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
   const { theme, toggleTheme } = useTheme()
   const [menuOpen, setMenuOpen] = useState(false)
   const [showNotif, setShowNotif] = useState(false)
-  const [showInstall, setShowInstall] = useState(() => shouldShowInstall())
-  const [installHelpOpen, setInstallHelpOpen] = useState(false)
-
-  useEffect(() => subscribeInstall(() => setShowInstall(shouldShowInstall())), [])
-
-  const handleInstallClick = async () => {
-    // Chrome/Edge/Android: trigger the native install dialog directly.
-    // iOS Safari has no such API, so show the Add to Home Screen steps.
-    if (canPromptInstall()) {
-      setInstallHelpOpen(false)
-      await promptAppInstall()
-      return
-    }
-    setInstallHelpOpen((open) => !open)
-  }
   const [notifications, setNotifications] = useState<Notif[]>([])
   const [notifsLoaded, setNotifsLoaded] = useState(false)
   const hadSavedNotifsRef = useRef(false)
@@ -452,31 +436,6 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
                 </div>
               </div>
             )}
-            {showInstall && (
-              <div style={{position:'relative'}}>
-                <button className="bell-btn" onClick={() => void handleInstallClick()} aria-label="Install ExamCore app" title="Install app"><Download size={20} /></button>
-                {installHelpOpen && (
-                  <div className="install-help-popover" role="dialog" aria-label="Install ExamCore">
-                    <h4>Install ExamCore</h4>
-                    <p>Add ExamCore to your home screen to open it like a real app — it even works offline.</p>
-                    {isIOSDevice() ? (
-                      <ol>
-                        <li><Share size={14} /> Tap the Share button in Safari</li>
-                        <li><Plus size={14} /> Choose “Add to Home Screen”</li>
-                        <li>Tap “Add” — done!</li>
-                      </ol>
-                    ) : (
-                      <ol>
-                        <li>Open your browser menu</li>
-                        <li>Choose “Install app” or “Add to Home screen”</li>
-                        <li>Tap “Install” — done!</li>
-                      </ol>
-                    )}
-                    <button type="button" className="install-help-close" onClick={() => setInstallHelpOpen(false)}>Got it</button>
-                  </div>
-                )}
-              </div>
-            )}
             <div style={{position:'relative'}}>
               <button className="bell-btn" onClick={() => setShowNotif(!showNotif)}><Bell size={20} />{unreadCount>0 && <span className="bell-dot">{unreadCount>9? '9+': unreadCount}</span>}</button>
               {showNotif && (
@@ -519,7 +478,6 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
         </div>
       </header>
       {showNotif && <div style={{position:'fixed', inset:0, zIndex:40}} onClick={()=>setShowNotif(false)}></div>}
-      {installHelpOpen && <div style={{position:'fixed', inset:0, zIndex:40}} onClick={()=>setInstallHelpOpen(false)}></div>}
       <div className={`sidebar-overlay ${menuOpen? 'show' : ''}`} onClick={() => setMenuOpen(false)}></div>
       <aside className={`sidebar ${menuOpen? 'open' : ''}${sidebarCollapsed ? ' collapsed' : ''}`}>
         <div className="sidebar-header">
