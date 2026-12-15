@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { ArrowRight, BookOpen, Search, X, SlidersHorizontal, Flame, Trophy, Target, FileText,
+import { ArrowRight, BookOpen, Search, X, SlidersHorizontal, Flame, Trophy, Target, FileText,ClipboardCheck,
 BarChart3, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Clock3, Zap, Funnel } from 'lucide-react'
 import { examTypes } from '../data/examTypes'
 import './Home.css'
@@ -280,9 +280,9 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
           </div>
           <div className="header-overlay"></div>
           <div className="header-content-exam">
-            <p className="hero-eyebrow"><span></span> CURATED PRACTICE</p>
-            <h2>Build Exam Confidence,<br />One Question at a Time</h2>
-            <p className="hero-description">Choose a subject, set your pace, and learn from every answer.</p>
+            <p className="hero-eyebrow"><span></span> CURATED PATHWAY</p>
+            <h2>Build Exam Confidence</h2>
+            <p className="hero-description">Practice JAMB questions anytime</p>
             <div className="hero-actions">
               <button type="button" onClick={() => setActivePage('practiceHistory')} className="hero-btn">
                 View History
@@ -311,7 +311,7 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
       <div className="stats-grid1">
           <div className="stats-card">
             <div className="stat-copy"><span>Exams Practiced</span><h2>{displayStats.practiced}</h2><small>All attempts</small></div>
-            <div className="stat-icon blue"><Target size={19} /></div>
+            <div className="stat-icon blue"><ClipboardCheck size={19} /></div>
           </div>
           <div className="stats-card">
             <div className="stat-copy"><span>Average Score</span><h2>{displayStats.avgScore}%</h2><small>Across attempts</small></div>
@@ -349,7 +349,7 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
       </section>
 
       <section className="desktop-exam-options" aria-label="Choose your examination">
-        <div className="section-header"><h3>Choose your examination</h3><p onClick={() => setActivePage('exams')}>see more ›</p></div>
+        <div className="section-header"><h3>Choose your examination</h3></div>
         <div className="exam-type-grid">
           {examTypes.map(exam => (
             <div

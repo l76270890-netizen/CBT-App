@@ -438,7 +438,7 @@
   margin: 0;
 }
 
-.review-explanation p + p {
+.review-explanation p+p {
   margin-top: 4px;
 }
 
@@ -454,6 +454,13 @@
 
 .review-footer .btn-ghost {
   width: 100%;
+
+}
+
+.btn-ghost {
+  background-color: #1d4be3;
+  width: 100%;
+  padding: 7px;
 }
 
 .review-loading {
@@ -525,6 +532,7 @@
 }
 
 @media (min-width: 768px) {
+
   .review-list,
   .review-footer {
     width: 100%;

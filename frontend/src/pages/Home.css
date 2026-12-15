@@ -239,7 +239,7 @@ body {
   align-items: center;
   gap: 7px;
   margin: 0 0 6px;
-  color: #a9afba;
+  color: #b7bbc2;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.9px;
@@ -417,8 +417,8 @@ body {
 }
 
 .stat-icon.red {
-  background: #fee2e2;
-  color: #dc2626;
+  background: #dfd4f8;
+  color: #8b5cfc;
   width: 42px;
   height: 42px;
 }
@@ -757,6 +757,8 @@ body {
 
   .home-header .header-content-exam h2 {
     font-size: 22px;
+    font-weight: 500;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   }
 
   .hero-description {
@@ -828,8 +830,8 @@ body {
   }
 
   .stat-icon.red {
-    background: #fee2e2;
-    color: #dc2626;
+    background: #dfd4f8;
+    color: #8b5cfc;
     width: 42px;
     height: 42px;
   }
@@ -868,6 +870,10 @@ body {
     min-height: 38px;
     align-items: flex-start;
     justify-content: space-between;
+  }
+
+  .hero-slide-controls {
+    display: none;
   }
 
   .home-mode-icon {
@@ -919,6 +925,16 @@ body {
     line-height: 1.3;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+
+  .hero-eyebrow {
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 8px;
+    color: #8fe7d2;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
   }
 
   .home-all-exams {

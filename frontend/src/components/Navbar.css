@@ -251,8 +251,8 @@ body {
 }
 
 .sidebar-link.active {
-  background: #fff;
-  color: #121212;
+  background: rgba(29, 75, 227, 0.2);
+  color: #fff;
   font-weight: 600;
 }
 
