@@ -1,7 +1,9 @@
 // Pure daily-challenge selection: given the same question pool and the same
 // date key it always returns the same ordered set, so every student who has
 // downloaded the study questions sees the identical challenge for that day.
-// No repeats within a day: pool entries are deduplicated before selection.
+// The challenge is 4 subjects with 20 questions each (80 total, or fewer when
+// the downloaded pool has less). No repeats within a day: pool entries are
+// deduplicated before selection, and subjects/questions are seeded shuffles.
 
 export type DailyPoolQuestion = {
   cacheKey?: string;
@@ -17,7 +19,9 @@ export type DailyPoolQuestion = {
   imageUrl?: string;
 };
 
-export const DAILY_QUESTION_COUNT = 10;
+export const DAILY_SUBJECT_COUNT = 4;
+export const DAILY_QUESTIONS_PER_SUBJECT = 20;
+export const DAILY_QUESTION_COUNT = DAILY_SUBJECT_COUNT * DAILY_QUESTIONS_PER_SUBJECT;
 
 /** Local calendar date (YYYY-MM-DD) used as the daily challenge seed key. */
 export function dailyDateKey(date: Date = new Date()): string {
@@ -59,7 +63,8 @@ function normalizedText(value: string): string {
 export function selectDailyQuestions<T extends DailyPoolQuestion>(
   pool: readonly T[],
   dateKey: string,
-  count: number = DAILY_QUESTION_COUNT,
+  subjectCount: number = DAILY_SUBJECT_COUNT,
+  perSubject: number = DAILY_QUESTIONS_PER_SUBJECT,
 ): T[] {
   const seenKeys = new Set<string>();
   const seenText = new Set<string>();
@@ -83,11 +88,33 @@ export function selectDailyQuestions<T extends DailyPoolQuestion>(
     return left < right ? -1 : left > right ? 1 : 0;
   });
 
-  const random = mulberry32(hashSeed(`examcore:daily:${dateKey}`));
-  for (let i = deduped.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [deduped[i], deduped[j]] = [deduped[j], deduped[i]];
+  // Group by subject, then seeded-shuffle the subjects and take the first
+  // `subjectCount` — the same 4 subjects for everyone on a given date.
+  const bySubject = new Map<string, T[]>();
+  for (const question of deduped) {
+    const subjectKey = question.subject.trim().toLowerCase();
+    const group = bySubject.get(subjectKey);
+    if (group) group.push(question);
+    else bySubject.set(subjectKey, [question]);
   }
 
-  return deduped.slice(0, Math.max(0, count));
+  const shuffledSubjects = shuffle([...bySubject.keys()].sort(), `examcore:daily:${dateKey}:subjects`);
+
+  const selected: T[] = [];
+  for (const subjectKey of shuffledSubjects.slice(0, Math.max(0, subjectCount))) {
+    const group = bySubject.get(subjectKey) || [];
+    const shuffled = shuffle(group, `examcore:daily:${dateKey}:${subjectKey}`);
+    selected.push(...shuffled.slice(0, Math.max(0, perSubject)));
+  }
+  return selected;
+}
+
+function shuffle<T>(items: readonly T[], seedText: string): T[] {
+  const copy = [...items];
+  const random = mulberry32(hashSeed(seedText));
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }

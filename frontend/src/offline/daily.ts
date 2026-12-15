@@ -4,10 +4,12 @@ import {
   dailyDateKey,
   selectDailyQuestions,
   DAILY_QUESTION_COUNT,
+  DAILY_QUESTIONS_PER_SUBJECT,
+  DAILY_SUBJECT_COUNT,
   type DailyPoolQuestion,
 } from "./dailySelection";
 
-export { dailyDateKey, DAILY_QUESTION_COUNT };
+export { dailyDateKey, DAILY_QUESTION_COUNT, DAILY_QUESTIONS_PER_SUBJECT, DAILY_SUBJECT_COUNT };
 
 export type DailySetQuestion = {
   id: string | number;
@@ -46,7 +48,8 @@ function historyKey(userId: string): string {
 }
 
 function snapshotKey(date: string): string {
-  return `examcore:daily-set:${date}`;
+  // v2: 4 subjects x 20 questions (v1 was a flat 10-question set).
+  return `examcore:daily-set:v2:${date}`;
 }
 
 function startedKey(userId: string, date: string): string {

@@ -376,7 +376,7 @@ export default function Home({ setActivePage, setSelectedExam, setTestConfig, se
       <section className="desktop-exam-options" aria-label="Choose your examination">
         <div className="section-header"><h3>Choose your examination</h3></div>
         <div className="exam-type-grid">
-          {examTypes.map(exam => (
+          {examTypes.filter(exam => exam.key === 'JAMB' || exam.key === 'CBT').map(exam => (
             <div
               key={exam.key}
               className="exam-card1 exam-type-card"

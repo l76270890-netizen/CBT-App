@@ -82,7 +82,7 @@ export default function DailyChallenge({ setActivePage, setTestConfig }: Props) 
       subject: subjects[0],
       totalQuestions: questions.length,
       year: 'All',
-      duration: 30,
+      duration: 120,
       mode: 'practice',
       difficulty: 'Normal',
       showAnswers: true,

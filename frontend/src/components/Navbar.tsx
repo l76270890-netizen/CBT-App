@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Home, FileText, BookOpen, History, User, LogOut, Bell, Menu, X, ChevronRight, Edit2, CheckCheck, Trash2, Search, Funnel, PanelLeftClose, PanelLeftOpen, ChartNoAxesColumnIncreasing, MoonStar, Mail, LockKeyhole, Sun, Trophy, AlertTriangle, Megaphone, Eye, EyeOff } from 'lucide-react'
+import { Home, FileText, BookOpen, History, User, LogOut, Bell, Menu, X, ChevronRight, Edit2, CheckCheck, Trash2, Search, Funnel, PanelLeftClose, PanelLeftOpen, ChartNoAxesColumnIncreasing, MoonStar, Mail, LockKeyhole, Sun, Trophy, AlertTriangle, Megaphone, Eye, EyeOff, CalendarCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../theme'
 import './Navbar.css'
@@ -210,7 +210,7 @@ export default function Navbar({ activePage, setActivePage, sidebarCollapsed, se
     { id: 'home', label: 'Home', icon: Home },
     { id: 'classroom', label: 'Study', icon: BookOpen },
     { id: 'practiceHistory', label: 'Result Analysis', icon: ChartNoAxesColumnIncreasing },
-    { id: 'account', label: 'Account', icon: User },
+    { id: 'dailyChallenge', label: 'Daily Challenge', icon: CalendarCheck },
   ]
   const extraItems = [
     { id: 'logout', label: 'Log out', icon: LogOut, danger: true },
