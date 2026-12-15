@@ -5,7 +5,7 @@ type Props = {
 }
 
 import { useState, useMemo, useEffect } from 'react'
-import { BookOpen, Calculator, Atom, Beaker, Zap, Landmark, Search, X, ChevronRight, ArrowLeft, Feather, ShoppingBag, BarChart3, Layers, CalendarDays, Library, Download, FileText, PlayCircle, Trash2, RefreshCw, HardDrive, Bookmark, Minus, Plus, List, BookMarked, Lightbulb } from 'lucide-react'
+import { BookOpen, Calculator, Atom, Beaker, Zap, Landmark, Search, X, ChevronRight, ArrowLeft, Feather, ShoppingBag, BarChart3, Layers, CalendarDays, Library, Download, FileText, PlayCircle, Trash2, RefreshCw, HardDrive, Bookmark, Minus, Plus, List, BookMarked, Lightbulb, GraduationCap } from 'lucide-react'
 import { apiRequest, asArray } from '../api'
 import { toAnswerIndex } from '../answerUtils'
 import type { Novel, NovelProgress } from '../novelTypes'
@@ -680,11 +680,13 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
               <button type="button" className="study-mode-card" onClick={() => setStep('topics')} disabled={topicItems.length === 0}>
                 <div className="study-mode-icon" style={{background: `${subject.color}20`, color: subject.color}}><Layers size={22} /></div>
                 <div className="study-mode-body"><div className="study-mode-title">Study by Topic</div><div className="study-mode-desc">{topicItems.length ? `${topicItems.length} topic${topicItems.length===1?'':'s'} available for ${subject.name}.` : 'No topics with questions available yet.'}</div></div>
+                <GraduationCap size={20} style={{color: subject.color, flexShrink: 0}} />
                 <ChevronRight size={18} className="topic-chevron" />
               </button>
               <button type="button" className="study-mode-card" onClick={() => setStep('years')} disabled={yearItems.length === 0}>
                 <div className="study-mode-icon" style={{background: `${subject.color}20`, color: subject.color}}><CalendarDays size={22} /></div>
                 <div className="study-mode-body"><div className="study-mode-title">Study by Year</div><div className="study-mode-desc">{yearItems.length ? `${yearItems.length} year${yearItems.length===1?'':'s'} available for ${subject.name}.` : 'No years with questions available yet.'}</div></div>
+                <GraduationCap size={20} style={{color: subject.color, flexShrink: 0}} />
                 <ChevronRight size={18} className="topic-chevron" />
               </button>
             </div>
@@ -710,7 +712,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
               {yearItems.map(item => (
                 <button type="button" key={item.year} className="topic-card" onClick={() => void launchStudy(subject.name, { year: item.year })} disabled={actionLoading !== null}>
                   <div className="topic-left"><div className="topic-dot" style={{background: subject.color}}></div><div><div className="topic-title">{item.year}</div><div className="topic-meta">{item.count} Question{item.count===1?'':'s'} • {examType}</div></div></div>
-                  <span className="topic-chevron">{actionLoading === `year:${item.year}` ? '…' : <ChevronRight size={18} />}</span>
+                  <span className="topic-chevron study-card-cap"><GraduationCap size={20} style={{color: subject.color, flexShrink: 0}} />{actionLoading === `year:${item.year}` ? '…' : <ChevronRight size={18} />}</span>
                 </button>
               ))}
             </div>
@@ -735,7 +737,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
             {topicItems.map(item => (
               <button type="button" key={item.name} className="topic-card" onClick={() => void launchStudy(subject.name, { topic: item.name })} disabled={actionLoading !== null}>
                 <div className="topic-left"><div className="topic-dot" style={{background: subject.color}}></div><div><div className="topic-title">{item.name}</div><div className="topic-meta">{item.count} Question{item.count===1?'':'s'} • {examType}</div></div></div>
-                <span className="topic-chevron">{actionLoading === `topic:${item.name}` ? '…' : <ChevronRight size={18} />}</span>
+                <span className="topic-chevron study-card-cap"><GraduationCap size={20} style={{color: subject.color, flexShrink: 0}} />{actionLoading === `topic:${item.name}` ? '…' : <ChevronRight size={18} />}</span>
               </button>
             ))}
           </div>

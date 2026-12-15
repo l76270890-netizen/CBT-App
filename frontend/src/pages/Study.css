@@ -70,6 +70,7 @@
 }
 .topic-card:hover{ border-color: #3B82F6; }
 .topic-left{ display: flex; gap: 12px; align-items: center; }
+.study-card-cap { display: inline-flex; align-items: center; gap: 10px; }
 .topic-dot{ width: 8px; height: 8px; border-radius: 50%; }
 .topic-title{ font-size: 14px; font-weight: 600; color: #fff; }
 .topic-meta{ font-size: 12px; color: #8f9091; margin-top: 2px; }
