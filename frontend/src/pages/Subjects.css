@@ -75,7 +75,7 @@
   border-radius: 0;
   padding: 0 0;
   margin: 0 0 18px 2px;
-  border: 1.5px solid #2c2b2b;
+  border: 1.5px solid var(--border);
   border-radius: 14px;
   padding: 0 14px;
 
@@ -454,10 +454,10 @@
     display: inline-flex;
     align-items: center;
     padding: 5px 10px;
-    border: 1px solid #2c2b2b;
+    border: 1px solid var(--border);
     border-radius: 999px;
     background: #1e1e1e;
-    color: #9aa1ab;
+    color: var(--text-secondary);
     font-family: 'Inter', sans-serif;
     font-size: 10px;
     font-weight: 800;
@@ -474,7 +474,7 @@
   .back-btn1 {
     width: 42px;
     height: 42px;
-    border: 1px solid #2c2b2b;
+    border: 1px solid var(--border);
     border-radius: 50%;
     background: #1e1e1e;
     flex-shrink: 0;
@@ -503,7 +503,7 @@
     margin: 0;
     right: auto;
     background: #1e1e1e;
-    border: 1.5px solid #2c2b2b;
+    border: 1.5px solid var(--border);
     border-radius: 999px;
     padding: 0 16px;
     transition: border-color 150ms ease;
@@ -527,7 +527,7 @@
 
   .category-pill {
     padding: 9px 15px;
-    border: 1px solid #2c2b2b;
+    border: 1px solid var(--border);
     border-radius: 999px;
     background: #1e1e1e;
     color: #b7bbc2;
@@ -610,7 +610,7 @@
     min-height: 108px;
     padding: 16px 18px;
     background: #1e1e1e;
-    border: 1px solid #2c2b2b;
+    border: 1px solid var(--border);
     border-radius: 16px;
     display: grid;
     grid-template-columns: 44px 1fr auto;
@@ -654,7 +654,7 @@
     height: 44px;
     border-radius: 12px;
     background: rgba(29, 75, 227, 0.14);
-    color: #6f93f0;
+    color: var(--primary-soft);
     align-self: start;
     align-items: flex-start;
   }
@@ -671,7 +671,7 @@
     padding: 3px 8px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.06);
-    color: #9aa1ab;
+    color: var(--text-secondary);
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 0.7px;
@@ -724,7 +724,7 @@
   }
 
   .subject-card.selected .subject-chevron {
-    color: #6f93f0;
+    color: var(--primary-soft);
   }
 
   .recent-subject-empty {
@@ -740,7 +740,7 @@
     width: calc(100% - 64px);
     max-width: 1016px;
     background: #1e1e1e;
-    border: 1px solid #2c2b2b;
+    border: 1px solid var(--border);
     border-radius: 18px;
     box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.45);
     padding: 14px 18px;
@@ -798,8 +798,8 @@
 
 @media (min-width: 768px) {
   .exams-page1 {
-    background: #101729;
-    color: #e8edf7;
+    background: var(--bg-main);
+    color: var(--text-main);
   }
 
   .subject-brandbar {
@@ -809,9 +809,9 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    border-bottom: 1px solid #263349;
-    background: #1e293b;
-    color: #f0f4fb;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
     font-family: 'Inter', sans-serif;
     font-size: 15px;
     font-weight: 750;
@@ -822,7 +822,7 @@
     height: 30px;
     display: grid;
     place-items: center;
-    border: 1px solid rgba(140, 180, 255, 0.55);
+    border: 1px solid rgba(29, 75, 227, 0.55);
     border-radius: 7px;
     background: #1d4be3;
     color: #fff;
@@ -855,20 +855,20 @@
   }
 
   .topbar-main p {
-    color: #aab4c7;
+    color: var(--text-secondary);
   }
 
   .back-btn1 {
     border-radius: 10px;
-    background: #1e293b;
-    border-color: #334155;
+    background: var(--bg-card);
+    border-color: var(--border);
   }
 
   .step-badge,
   .count-badge {
     background: rgba(29, 75, 227, 0.16);
-    border: 1px solid rgba(75, 129, 255, 0.38);
-    color: #91b6ff;
+    border: 1px solid rgba(29, 75, 227, 0.38);
+    color: var(--primary-soft);
     font-family: 'Inter', sans-serif;
     letter-spacing: 0;
     text-transform: none;
@@ -888,17 +888,17 @@
     max-width: none;
     min-width: 260px;
     height: 40px;
-    background: #1e293b;
-    border-color: #334155;
+    background: var(--bg-card);
+    border-color: var(--border);
     border-radius: 11px;
   }
 
   .subject-toolbar .search-wrapper.small input {
-    color: #e8edf7;
+    color: var(--text-main);
   }
 
   .subject-toolbar .search-wrapper.small input::placeholder {
-    color: #9aa8bf;
+    color: var(--text-muted);
   }
 
   .category-pills {
@@ -909,15 +909,15 @@
 
   .category-pill {
     padding: 7px 12px;
-    background: #1e293b;
-    border-color: #334155;
-    color: #c1ccdc;
+    background: var(--bg-card);
+    border-color: var(--border);
+    color: var(--text-main);
     white-space: nowrap;
   }
 
   .category-pill.active {
     background: #1d4be3;
-    border-color: #3478ff;
+    border-color: var(--primary);
   }
 
   .exams-topbar .alert-card {
@@ -925,7 +925,7 @@
     min-height: 48px;
     margin: 0;
     background: rgba(29, 75, 227, 0.12);
-    border-color: rgba(75, 129, 255, 0.38);
+    border-color: rgba(29, 75, 227, 0.38);
     border-radius: 11px;
     padding: 10px 15px;
   }
@@ -934,17 +934,17 @@
     width: 20px;
     height: 20px;
     background: transparent;
-    border: 2px solid #6fa2ff;
-    color: #9dc0ff;
+    border: 2px solid var(--primary);
+    color: var(--primary-soft);
     font-size: 12px;
   }
 
   .exams-topbar .alert-text {
-    color: #d3def1;
+    color: var(--text-main);
   }
 
   .alert-chevron {
-    color: #91a8ce;
+    color: var(--text-secondary);
   }
 
   .subject-section {
@@ -967,10 +967,10 @@
     align-items: center;
     min-height: 21px;
     padding: 0 8px;
-    border: 1px solid #334155;
+    border: 1px solid var(--border);
     border-radius: 999px;
-    background: #1e293b;
-    color: #aebbd0;
+    background: var(--bg-card);
+    color: var(--text-secondary);
     font-size: 10px;
     font-weight: 650;
     letter-spacing: 0;
@@ -989,23 +989,23 @@
   .subject-card {
     min-height: 82px;
     padding: 14px 16px;
-    background: #1e293b;
-    border-color: #334155;
+    background: var(--bg-card);
+    border-color: var(--border);
     border-radius: 12px;
-    color: #f0f4fb;
+    color: var(--text-main);
     gap: 12px;
   }
 
   .subject-card:hover {
-    background: #243248;
-    border-color: #526782;
+    background: var(--bg-raised);
+    border-color: var(--border-strong);
   }
 
   .subject-card.selected,
   .jamb-page .subject-card.selected {
     background: rgba(29, 75, 227, 0.2);
-    border: 2px solid #3980ff;
-    box-shadow: 0 0 0 1px rgba(57, 128, 255, 0.12);
+    border: 2px solid var(--primary);
+    box-shadow: 0 0 0 1px rgba(29, 75, 227, 0.12);
   }
 
   .subject-icon-wrap,
@@ -1013,10 +1013,10 @@
     width: 42px;
     height: 42px;
     align-items: center;
-    border: 1px solid rgba(101, 151, 255, 0.28);
+    border: 1px solid rgba(29, 75, 227, 0.28);
     border-radius: 10px;
-    background: rgba(55, 107, 208, 0.2);
-    color: #91b6ff;
+    background: rgba(29, 75, 227, 0.2);
+    color: var(--primary-soft);
   }
 
   .subject-icon-wrap svg {
@@ -1029,7 +1029,7 @@
   }
 
   .subject-name {
-    color: #f0f4fb;
+    color: var(--text-main);
     font-size: 15px;
     font-weight: 700;
   }
@@ -1038,7 +1038,7 @@
   .jamb-page .subject-meta {
     display: block;
     margin-top: 4px;
-    color: #a5b1c4;
+    color: var(--text-secondary);
     font-size: 11px;
   }
 
@@ -1080,10 +1080,10 @@
     display: inline-flex;
     justify-self: end;
     padding: 3px 8px;
-    border: 1px solid #3a4b64;
+    border: 1px solid var(--border-strong);
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.04);
-    color: #aebbd0;
+    color: var(--text-secondary);
     font-size: 10px;
     line-height: 1.2;
   }
@@ -1102,15 +1102,15 @@
     align-self: end;
     width: 28px;
     height: 28px;
-    border: 1px solid #334155;
+    border: 1px solid var(--border);
     border-radius: 8px;
-    color: #aab8cf;
+    color: var(--text-secondary);
   }
 
   .jamb-page .recent-subject-list .subject-card.selected .subject-card-flag {
-    border-color: rgba(103, 160, 255, 0.42);
-    background: rgba(57, 128, 255, 0.22);
-    color: #a8c9ff;
+    border-color: rgba(29, 75, 227, 0.42);
+    background: rgba(29, 75, 227, 0.22);
+    color: var(--primary-soft);
   }
 
   .jamb-page .recent-subject-list .subject-card.selected .subject-chevron {
@@ -1138,16 +1138,16 @@
   }
 
   .jamb-page section[aria-labelledby="all-subjects-heading"] .subject-chevron {
-    color: #8290a6;
+    color: var(--text-muted);
   }
 
   .recent-subject-empty {
-    color: #a5b1c4;
+    color: var(--text-secondary);
   }
 
   .sticky-continue {
-    background: #1e293b;
-    border-color: #334155;
+    background: var(--bg-card);
+    border-color: var(--border);
   }
 
   .sticky-continue .btn-continue {
