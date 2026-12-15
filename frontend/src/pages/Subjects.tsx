@@ -14,11 +14,11 @@ import {
   ReceiptText,
   Sprout,
   Store,
-  ArrowLeft,
   Search,
   Check,
   ChevronRight,
 } from 'lucide-react'
+import BackChevron from '../components/BackChevron'
 import './Subjects.css'
 import { apiRequest, asArray } from '../api'
 import { loadCachedSubjectAvailability } from '../offline/questions'
@@ -433,7 +433,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
       </header>
       <div className="exams-topbar">
         <div className="topbar-main">
-          <button className="back-btn1" onClick={() => setActivePage('home')}><ArrowLeft size={18} /></button>
+          <button className="back-btn1" onClick={() => setActivePage('home')} aria-label="Go back"><BackChevron size={18} /></button>
           <div className="topbar-copy">
             <div className="topbar-title-row">
               <h1>{selectedExam}</h1>

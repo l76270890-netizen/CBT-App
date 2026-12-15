@@ -5,7 +5,8 @@ type Props = {
 }
 
 import { useState, useMemo, useEffect } from 'react'
-import { BookOpen, Calculator, Atom, Beaker, Zap, Landmark, Search, X, ChevronRight, ArrowLeft, Feather, ShoppingBag, BarChart3, Layers, CalendarDays, Library, Download, FileText, PlayCircle, Trash2, RefreshCw, HardDrive, Bookmark, Minus, Plus, List, BookMarked, Lightbulb, GraduationCap } from 'lucide-react'
+import { BookOpen, Calculator, Atom, Beaker, Zap, Landmark, Search, X, ChevronRight, Feather, ShoppingBag, BarChart3, Layers, CalendarDays, Library, Download, FileText, PlayCircle, Trash2, RefreshCw, HardDrive, Bookmark, Minus, Plus, List, BookMarked, Lightbulb, GraduationCap } from 'lucide-react'
+import BackChevron from '../components/BackChevron'
 import { apiRequest, asArray } from '../api'
 import { toAnswerIndex } from '../answerUtils'
 import type { Novel, NovelProgress } from '../novelTypes'
@@ -449,7 +450,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
       <div className="study-page">
         <div className="study-header study-heading-with-back">
           <button type="button" className="back-btn study-page-back" aria-label="Back to home" title="Back to home" onClick={() => setActivePage('home')}>
-            <ArrowLeft size={18} />
+            <BackChevron size={18} />
           </button>
           <div>
             <h1>Study {examType}</h1>
@@ -480,7 +481,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
       return (
         <div className="study-page">
           <div className="study-header topic-header">
-            <button className="back-btn" onClick={() => { if (ch) void persistReadingProgress(readerNovel, ch.id, readerChapterIndex, true); setNovelView('details') }}><ArrowLeft size={18} /> Back</button>
+            <button className="back-btn" onClick={() => { if (ch) void persistReadingProgress(readerNovel, ch.id, readerChapterIndex, true); setNovelView('details') }}><BackChevron size={18} /> Back</button>
             <div className="topic-header-main"><div><h1>{readerNovel.title}</h1><p>{ch ? ch.title : 'No chapters'}</p></div></div>
           </div>
           {chapters.length === 0 ? <div className="no-result">No chapters available for this novel.</div> : (
@@ -517,7 +518,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
       return (
         <div className="study-page">
           <div className="study-header topic-header">
-            <button className="back-btn" onClick={() => { if (pdfUrl) URL.revokeObjectURL(pdfUrl); setPdfUrl(null); setNovelView('details') }}><ArrowLeft size={18}/> Back</button>
+            <button className="back-btn" onClick={() => { if (pdfUrl) URL.revokeObjectURL(pdfUrl); setPdfUrl(null); setNovelView('details') }}><BackChevron size={18}/> Back</button>
             <div className="topic-header-main"><div><h1>{selectedNovel.title}</h1><p>PDF Reader</p></div></div>
           </div>
           {pdfUrl ? (
@@ -536,7 +537,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
       return (
         <div className="study-page">
           <div className="study-header topic-header">
-            <button className="back-btn" onClick={() => setNovelView('library')}><ArrowLeft size={18}/> Back</button>
+            <button className="back-btn" onClick={() => setNovelView('library')}><BackChevron size={18}/> Back</button>
             <div className="topic-header-main"><div><h1>{selectedNovel.title}</h1><p>{selectedNovel.author} • {selectedNovel.category}</p></div></div>
           </div>
           <div className="novel-details-card">
@@ -565,7 +566,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
       return (
         <div className="study-page">
           <div className="study-header topic-header">
-            <button className="back-btn" onClick={() => setNovelView('library')}><ArrowLeft size={18}/> Back</button>
+            <button className="back-btn" onClick={() => setNovelView('library')}><BackChevron size={18}/> Back</button>
             <div className="topic-header-main"><div><h1>My Downloads</h1><p>Saved novels</p></div></div>
           </div>
           {downloadedNovels.length === 0 ? <div className="no-result">No saved novels yet.</div> : (
@@ -595,7 +596,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
     return (
       <div className="study-page">
         <div className="study-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}><button className="back-btn" onClick={() => setStudySection('home')}><ArrowLeft size={18}/> Back</button></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}><button className="back-btn" onClick={() => setStudySection('home')}><BackChevron size={18}/> Back</button></div>
           <h1>Novel Library</h1>
           <p>Choose a novel to start reading.</p>
         </div>
@@ -668,7 +669,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
       return (
         <div className="study-page">
           <div className="study-header topic-header">
-            <button className="back-btn" onClick={backFromSubjectFlow}><ArrowLeft size={18} /> Back</button>
+            <button className="back-btn" onClick={backFromSubjectFlow}><BackChevron size={18} /> Back</button>
             <div className="topic-header-main">
               <div className="subject-icon large" style={{background: `${subject.color}20`, color: subject.color}}><Icon size={24} /></div>
               <div><h1>{subject.name}</h1><p>{examType} • {topicItems.length} Topics • {yearItems.length} Years • {total} Questions</p></div>
@@ -700,7 +701,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
       return (
         <div className="study-page">
           <div className="study-header topic-header">
-            <button className="back-btn" onClick={backFromSubjectFlow}><ArrowLeft size={18} /> Back</button>
+            <button className="back-btn" onClick={backFromSubjectFlow}><BackChevron size={18} /> Back</button>
             <div className="topic-header-main">
               <div className="subject-icon large" style={{background: `${subject.color}20`, color: subject.color}}><Icon size={24} /></div>
               <div><h1>{subject.name} — Years</h1><p>{examType} • Select a year to practice questions from that year</p></div>
@@ -725,7 +726,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
     return (
       <div className="study-page">
         <div className="study-header topic-header">
-          <button className="back-btn" onClick={backFromSubjectFlow}><ArrowLeft size={18} /> Back</button>
+          <button className="back-btn" onClick={backFromSubjectFlow}><BackChevron size={18} /> Back</button>
           <div className="topic-header-main">
             <div className="subject-icon large" style={{background: `${subject.color}20`, color: subject.color}}><Icon size={24} /></div>
             <div><h1>{subject.name} — Topics</h1><p>{examType} • Select a topic to practice</p></div>
@@ -751,7 +752,7 @@ export default function Study({ setActivePage, selectedExam, setTestConfig }: Pr
     <div className="study-page">
       <div className="study-header study-heading-with-back">
         <button type="button" className="back-btn study-page-back" aria-label="Back to study options" title="Back to study options" onClick={() => setStudySection('home')}>
-          <ArrowLeft size={18} />
+          <BackChevron size={18} />
         </button>
         <div>
           <h1>Study {examType}</h1>

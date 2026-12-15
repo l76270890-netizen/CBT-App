@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { ArrowLeft, ArrowRight, Clock, Timer, BookCheck, GraduationCap, Check, Download, Grid3X3, Pencil, ChevronDown, Layers, X } from 'lucide-react'
+import { ArrowRight, Clock, Timer, BookCheck, GraduationCap, Check, Download, Grid3X3, Pencil, ChevronDown, Layers, X } from 'lucide-react'
+import BackChevron from '../components/BackChevron'
 import type { TestConfigType } from '../types'
 import { downloadQuestionsForTest, loadCachedQuestions } from '../offline/questions'
 import { getAllQuestions } from '../offline/indexedDB'
@@ -446,7 +447,7 @@ export default function TestConfig({ setActivePage, testConfig, setTestConfig, s
         <section className="mobile-config-sheet" role="dialog" aria-modal="true" aria-labelledby="mobile-config-title">
           <div className="mobile-sheet-handle" aria-hidden="true"><span /></div>
           <header className="mobile-config-header">
-            <button className="back-circle1" onClick={() => setActivePage('subjects')} aria-label="Back to subjects"><ArrowLeft size={18}/></button>
+            <button className="back-circle1" onClick={() => setActivePage('subjects')} aria-label="Back to subjects"><BackChevron size={18}/></button>
             <div>
               <h1 id="mobile-config-title">{mobileSubjectTitle}</h1>
               <p>Set up your {mode === 'exam' ? 'exam' : 'practice'}</p>

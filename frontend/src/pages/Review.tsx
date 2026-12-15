@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, BookOpen, ChevronDown, LayoutGrid, X } from 'lucide-react'
+import { BookOpen, ChevronDown, LayoutGrid, X } from 'lucide-react'
+import BackChevron from '../components/BackChevron'
 import QuestionImage from '../components/QuestionImage'
 import './Review.css'
 import { answerLetter, toAnswerIndex } from '../answerUtils'
@@ -106,7 +107,7 @@ export default function Review({ setActivePage }: Props) {
     <div className="review-page">
       <header className="review-header">
         <button className="review-back-btn" type="button" onClick={() => setActivePage('result')} aria-label="Back to results">
-          <ArrowLeft size={22} />
+          <BackChevron size={19} />
         </button>
         <h1>Review Answers</h1>
       </header>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, Clock3, Layers3, X } from 'lucide-react'
+import { Check, Clock3, Layers3, X } from 'lucide-react'
+import BackChevron from '../components/BackChevron'
 import './Result.css'
 import { toAnswerIndex } from '../answerUtils'
 
@@ -64,7 +65,7 @@ const selectedSubjectWrong = Math.max(0, selectedSubjectTotal - selectedSubjectS
             onClick={() => setActivePage(result.fromStudy ? 'study' : 'home')}
             aria-label="Back"
           >
-            <ArrowLeft size={20} />
+            <BackChevron size={18} />
           </button>
 <h1>Results</h1>
 </header>

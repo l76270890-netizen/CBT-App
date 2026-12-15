@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowLeft, Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react'
+import BackChevron from '../components/BackChevron'
 import { apiRequest } from '../api'
 import { SCHOOL_ID } from '../config'
 import { useAuth } from '../context/AuthContext'
@@ -200,7 +201,7 @@ export default function Activation({ setActivePage }: { setActivePage: (page: st
           </button>
           {resendMessage && <p className="auth-activation-instructions" role="status">{resendMessage}</p>}
           {resendError && <div className="auth-error" role="alert">{resendError}</div>}
-          <button type="button" className="auth-back-link" onClick={() => setActivePage('login')}><ArrowLeft size={15} /> Back to sign in</button>
+          <button type="button" className="auth-back-link" onClick={() => setActivePage('login')}><BackChevron size={16} /> Back to sign in</button>
           <p className="auth-secure-note"><ShieldCheck size={14} /> Never share your activation PIN with anyone.</p>
         </section>
       </main>

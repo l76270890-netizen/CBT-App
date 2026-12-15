@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowLeft, CalendarDays, Check, Clock3, CreditCard, ShieldCheck } from 'lucide-react'
+import { CalendarDays, Check, Clock3, CreditCard, ShieldCheck } from 'lucide-react'
+import BackChevron from '../components/BackChevron'
 import { apiRequest } from '../api'
 import type { CheckoutDetails } from './Register'
 import './Auth.css'
@@ -64,7 +65,7 @@ export default function Payment({
       <main className="auth-payment-main">
         <section className="auth-card auth-payment-card">
           <button type="button" className="auth-back-link payment-back" onClick={() => setActivePage('register')}>
-            <ArrowLeft size={15} /> Back to registration
+            <BackChevron size={16} /> Back to registration
           </button>
           <span className="auth-activation-icon"><CreditCard size={23} /></span>
           <div className="auth-card-eyebrow">ALMOST THERE</div>

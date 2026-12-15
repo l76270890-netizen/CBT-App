@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, Mail } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, Mail } from 'lucide-react'
+import BackChevron from '../components/BackChevron'
 import { apiRequest } from '../api'
 import { useAuth } from '../context/AuthContext'
 import './Auth.css'
@@ -74,7 +75,7 @@ export default function ForgotPassword({ setActivePage }: Props) {
       <main className="auth-recovery-main">
         <section className="auth-card auth-recovery-card">
           <button type="button" className="auth-recovery-back" onClick={goToLogin} aria-label="Back to sign in">
-            <ArrowLeft size={19} />
+            <BackChevron size={18} />
           </button>
           <div className="auth-recovery-brand">
             <img className="auth-logo" src="/icons/examcore-192.png" alt="" />

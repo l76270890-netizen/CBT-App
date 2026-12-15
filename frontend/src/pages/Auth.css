@@ -1123,3 +1123,29 @@
     left: 15px;
   }
 }
+/* Back chevron icon: rounded left chevron, muted gray on dark cards.
+   Icon-only back buttons get a 44px touch target while keeping their
+   existing visual footprint and position. */
+.auth-back-link svg,
+.auth-recovery-back svg {
+  color: #b0b5bd;
+}
+
+.auth-recovery-back {
+  position: relative;
+}
+
+@media (max-width: 767px) {
+  .auth-recovery-back::before,
+  .review-back-btn::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+  }
+}

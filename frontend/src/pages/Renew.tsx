@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowLeft, CalendarDays, Check, Clock3, RefreshCw, ShieldCheck } from 'lucide-react'
+import { CalendarDays, Check, Clock3, RefreshCw, ShieldCheck } from 'lucide-react'
+import BackChevron from '../components/BackChevron'
 import { apiRequest } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useSubscription } from '../context/SubscriptionContext'
@@ -60,7 +61,7 @@ export default function Renew({ setActivePage }: { setActivePage: (page: string)
       <main className="auth-register-main">
         <section className="auth-card register-card">
           <button type="button" className="auth-back-link payment-back" onClick={() => setActivePage(blocked ? 'subscriptionExpired' : 'home')}>
-            <ArrowLeft size={15} /> Back
+            <BackChevron size={16} /> Back
           </button>
           <div className="auth-card-eyebrow">KEEP YOUR ACCESS</div>
           <h1 className="auth-title">Renew your subscription</h1>
