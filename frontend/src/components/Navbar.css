@@ -1181,7 +1181,7 @@ body {
   }
 
   .navbar-container {
-    padding: 10px 12px;
+    padding: 1px 12px;
     gap: 8px;
   }
 
@@ -1251,7 +1251,9 @@ body {
   font-weight: 800;
   letter-spacing: 0.6px;
   white-space: nowrap;
-}/* ================================================================
+}
+
+/* ================================================================
    Notification dropdown â€” dark panel matching the reference design
    ================================================================ */
 .notif-dropdown {
@@ -1389,6 +1391,7 @@ body {
   background: #dcfce7;
   color: #16a34a;
 }
+
 .notif-row-icon.warning {
   background: #fef3c7;
   color: #d97706;

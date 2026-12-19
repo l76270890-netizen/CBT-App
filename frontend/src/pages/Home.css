@@ -714,7 +714,7 @@ body {
   }
 
   .home-container .stats-card {
-    min-height: 82px;
+    min-height: 66px;
     width: 100%;
     flex-direction: row;
     align-items: center;
