@@ -574,6 +574,13 @@
   margin-top: 16px;
 }
 
+.auth-alt-footer {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted, #6b7280);
+}
+
 .register-card .auth-demo {
   margin-top: 20px;
 }
@@ -1331,5 +1338,181 @@
 
   .auth-showcase-copy h1 {
     font-size: clamp(30px, 3.4vw, 44px);
+  }
+}
+/* ================================================================
+   Social sign-in: divider + Google button (Login page)
+================================================================ */
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 16px;
+  color: #788398;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: #2c3241;
+}
+
+.auth-google-btn {
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border: 1px solid #2c3241;
+  border-radius: 12px;
+  background: #151a25;
+  color: #f7f8fc;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.auth-google-btn:hover {
+  border-color: #4a5468;
+  background: #1a2130;
+}
+
+.auth-google-btn:focus-visible {
+  outline: 2px solid #9db1ff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .auth-divider {
+    margin: 18px 0 14px;
+  }
+
+  .auth-google-btn {
+    min-height: 52px;
+  }
+}
+/* ================================================================
+   Login card — exact reference layout:
+   centered header block, icon inputs, glowing pill CTA, PIN chip.
+================================================================ */
+.login-card {
+  text-align: center;
+}
+
+.login-card .auth-card-eyebrow,
+.login-card .auth-title,
+.login-card .auth-subtitle {
+  text-align: center;
+}
+
+.login-card .auth-subtitle {
+  max-width: 320px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* --- Icon inputs --- */
+.auth-input-icon-wrap,
+.auth-password-input-wrap {
+  position: relative;
+}
+
+.auth-input-icon {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  color: #70798b;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.auth-input-has-icon {
+  padding-left: 44px;
+}
+
+.auth-input-has-icon:focus + .auth-input-icon,
+.auth-input-has-icon:focus ~ .auth-input-icon {
+  color: #6386ff;
+}
+
+.auth-password-input-wrap .auth-input-has-icon {
+  padding-right: 48px;
+}
+
+.auth-password-input-wrap .auth-password-toggle {
+  right: 10px;
+}
+
+/* --- Glowing pill Sign In button --- */
+.login-card .auth-btn-primary {
+  margin-top: 14px;
+  min-height: 54px;
+  border-radius: 999px;
+  background: linear-gradient(105deg, #2b57e9, #3f6bff);
+  box-shadow:
+    0 0 0 5px rgba(63, 107, 255, 0.14),
+    0 10px 28px rgba(43, 87, 233, 0.38);
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+
+.login-card .auth-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+/* --- PIN chip link --- */
+.auth-pin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 16px auto 0;
+  padding: 9px 16px;
+  border: 1px solid #2c3241;
+  border-radius: 999px;
+  background: #151a25;
+  color: #9db1ff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.auth-pin-chip:hover {
+  border-color: #4a5468;
+  background: #1a2130;
+}
+
+.auth-pin-chip:focus-visible {
+  outline: 2px solid #9db1ff;
+  outline-offset: 3px;
+}
+
+/* Hide the old plain activation link styling on the login card only,
+   replaced by the chip above. */
+.login-card .auth-activation-link {
+  display: none;
+}
+
+/* Mobile: keep the exact look at every size */
+@media (max-width: 700px) {
+  .login-card .auth-subtitle {
+    max-width: 300px;
+  }
+}
+
+@media (max-width: 520px) {
+  .login-card .auth-btn-primary {
+    min-height: 52px;
   }
 }

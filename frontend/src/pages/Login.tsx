@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, BookOpenCheck, ChartNoAxesColumnIncreasing, Eye, EyeOff, ShieldCheck, Terminal } from 'lucide-react'
+import { ArrowRight, BookOpenCheck, ChartNoAxesColumnIncreasing, Eye, EyeOff, Lock, Mail, ShieldCheck, Terminal } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { DEV_MODE_AVAILABLE } from '../devMode'
+import { API_URL } from '../config'
+import GoogleLogo from '../components/GoogleLogo'
 import './Auth.css'
 
 export default function Login({ setActivePage }: { setActivePage: (p: string) => void }) {
@@ -73,16 +75,19 @@ export default function Login({ setActivePage }: { setActivePage: (p: string) =>
             {error && <div className="auth-error" role="alert">{error}</div>}
             <div className="input-group">
               <label htmlFor="login-email">Email Address</label>
-              <input
-                id="login-email"
-                className="auth-input"
-                value={email}
-                onChange={event => setEmail(event.target.value)}
-                placeholder="you@example.com"
-                type="email"
-                autoComplete="email"
-                required
-              />
+              <div className="auth-input-icon-wrap">
+                <Mail size={18} className="auth-input-icon" aria-hidden="true" />
+                <input
+                  id="login-email"
+                  className="auth-input auth-input-has-icon"
+                  value={email}
+                  onChange={event => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  type="email"
+                  autoComplete="email"
+                  required
+                />
+              </div>
             </div>
             <div className="input-group">
               <div className="auth-password-label-row">
@@ -90,9 +95,10 @@ export default function Login({ setActivePage }: { setActivePage: (p: string) =>
                 <button type="button" className="auth-link" onClick={() => setActivePage('forgotPassword')}>Forgot password?</button>
               </div>
               <div className="auth-password-input-wrap">
+                <Lock size={18} className="auth-input-icon" aria-hidden="true" />
                 <input
                   id="login-password"
-                  className="auth-input"
+                  className="auth-input auth-input-has-icon"
                   value={password}
                   onChange={event => setPassword(event.target.value)}
                   placeholder="Enter your password"
@@ -119,10 +125,22 @@ export default function Login({ setActivePage }: { setActivePage: (p: string) =>
             </div>
           )}
 
+          <div className="auth-divider" aria-hidden="true"><span>or continue with</span></div>
+          <a
+            className="auth-google-btn"
+            href={`${API_URL}/api/auth/google`}
+            aria-label="Continue with Google"
+          >
+            <GoogleLogo size={18} />
+            Continue with Google
+          </a>
+
           <div className="auth-footer auth-switch">
             Don’t have an account? <button type="button" className="auth-link" onClick={() => setActivePage('register')}>Create Account</button>
           </div>
-          <button type="button" className="auth-activation-link" onClick={() => setActivePage('activation')}>Have an activation PIN?</button>
+          <button type="button" className="auth-pin-chip" onClick={() => setActivePage('activation')}>
+            <ShieldCheck size={15} /> Have an activation PIN?
+          </button>
         </section>
         <p className="auth-secure-note"><ShieldCheck size={14} /> Your sign-in is protected by your school account.</p>
       </main>

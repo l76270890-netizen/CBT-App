@@ -57,7 +57,7 @@ export default function Register({
           <img className="auth-logo" src="/icons/examcore-192.png" alt="" />
           <span>EXAMCORE</span>
         </button>
-        <div>Already have an account? <button type="button" className="auth-link" onClick={() => setActivePage('login')}>Sign in</button></div>
+        <div />
       </header>
 
       <main className="auth-register-main">
@@ -144,6 +144,7 @@ export default function Register({
           {SUBSCRIPTIONS_ENABLED && (
             <button type="button" className="auth-activation-link" onClick={() => setActivePage('activation')}>Have an activation PIN?</button>
           )}
+          <div className="auth-alt-footer">Already have an account? <button type="button" className="auth-link" onClick={() => setActivePage('login')}>Sign in</button></div>
           </section>
       </main>
     </div>
