@@ -159,22 +159,14 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
     fetchSubjects()
   }, [selectedExam, selectedExamId, configuredSubjects])
 
-  const maxSubjects = isJamb ? 4 : isCbt ? 4 : subjects.length
+  const maxSubjects = isJamb ? 1 : isCbt ? 4 : subjects.length
   useEffect(() => {
     if (isJamb) {
       setSelectedSubjects([])
       return
     }
     const required = subjects.filter(s => s.required)
-    if (required.length && selectedSubjects.length === 0) {
-      if (isJamb) {
-        // Use of English is always the first JAMB subject and is locked.
-        const english = subjects.find(s => isEnglishSubject(s.subject))
-        setSelectedSubjects(english ? [english] : required.slice(0, 1))
-      } else {
-        setSelectedSubjects(isCbt ? required.slice(0, 1) : required)
-      }
-    }
+    if (required.length && selectedSubjects.length === 0) { setSelectedSubjects(isCbt ? required.slice(0, 1) : required) }
   }, [subjects, isJamb, isCbt])
 
   useEffect(() => {
@@ -292,27 +284,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
   const filteredRecentlyAttempted = recentlyAttempted.filter(matchesFilters)
   const toggleSubject = (subjectData: SubjectItem) => {
     setSelectionError("")
-    // Use of English is always selected and locked for JAMB — cannot be removed.
-    if (isJamb && isEnglishSubject(subjectData.subject)) {
-      if (!selectedSubjects.some(s => s.subject === subjectData.subject)) {
-        setSelectedSubjects([...selectedSubjects, subjectData])
-      }
-      return
-    }
     if (isJamb) {
-      const isSelected = selectedSubjects.some(s => s.subject === subjectData.subject)
-      if (isSelected) {
-        setSelectedSubjects(selectedSubjects.filter(s => s.subject !== subjectData.subject))
-      } else {
-        if (selectedSubjects.length >= maxSubjects) {
-          setSelectionError(`JAMB allows up to ${maxSubjects} subjects including English. Remove one before choosing another.`)
-          return
-        }
-        setSelectedSubjects([...selectedSubjects, subjectData])
-      }
-      return
-    }
-    if (isCbt) {
       setSelectedSubjects([subjectData])
       setTestConfig((prev: any) => ({
         ...prev,
@@ -420,7 +392,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
       setActivePage('test')
       return
     }
-    setTestConfig((prev: any) => ({ ...prev, examType: selectedExam, subjects: selectedSubjects, totalQuestions, year: defaultYear, randomMix: false, duration: isJamb ? 120 : Math.ceil(totalQuestions * 1.2) || 60, mode: prev.mode || 'exam', difficulty: prev.difficulty || 'Normal', showAnswers: prev.mode === 'practice', fromStudy: (prev.mode || 'exam') === 'practice' ? !!prev.fromStudy : false, topic: 'All Topics', jambFlow: isJamb ? true : !!prev.jambFlow }))
+    setTestConfig((prev: any) => ({ ...prev, examType: selectedExam, subjects: selectedSubjects, totalQuestions, year: defaultYear, randomMix: false, duration: Math.ceil(totalQuestions * 1.2) || 60, mode: prev.mode || 'exam', difficulty: prev.difficulty || 'Normal', showAnswers: prev.mode === 'practice', fromStudy: (prev.mode || 'exam') === 'practice' ? !!prev.fromStudy : false, topic: 'All Topics' }))
     setActivePage('testConfig')
   }
   const isSelected = (subject: string) => selectedSubjects.some(s => s.subject === subject)
@@ -504,10 +476,10 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
             </section>
           </>
       }
-      {selectedSubjects.length > 0 && (
+      {!isJamb && selectedSubjects.length > 0 && (
         <div className="sticky-continue">
           <div className="selected-summary"><span>{selectedSubjects.map(s => s.subject.split(' ')[0]).join(' + ')}</span><b>{selectedSubjects.length}/{maxSubjects} • {totalQs} Qs</b></div>
-          <button className="btn-continue" onClick={handleContinue} disabled={isCbt && (selectedSubjects.length !== 4 || validatingSubjects) || (isJamb && validatingSubjects)}>{validatingSubjects ? 'CHECKING...' : isCbt && selectedSubjects.length !== 4 ? `SELECT ${4 - selectedSubjects.length} MORE` : isJamb ? 'CONTINUE TO SETUP' : 'CONTINUE TO SETUP'}</button>
+          <button className="btn-continue" onClick={handleContinue} disabled={isCbt && (selectedSubjects.length !== 4 || validatingSubjects)}>{validatingSubjects ? 'CHECKING...' : isCbt && selectedSubjects.length !== 4 ? `SELECT ${4 - selectedSubjects.length} MORE` : 'CONTINUE TO SETUP'}</button>
         </div>
       )}
     </div>
