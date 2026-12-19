@@ -380,7 +380,7 @@ export default function Subjects({ setActivePage, setTestConfig, selectedExam, s
         subjectQuotas,
         year: 'All',
         randomMix: false,
-        duration: Math.ceil(quotaTotal * 1.2) || 60,
+        duration: 120,
         mode: 'exam',
         difficulty: 'General',
         showAnswers: false,
