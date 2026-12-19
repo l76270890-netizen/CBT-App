@@ -132,6 +132,129 @@
   gap: 8px;
 }
 
+.daily-review {
+  margin-top: 20px;
+  text-align: left;
+}
+
+.daily-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.daily-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid #2a2a2a;
+  border-radius: 999px;
+  background: #121212;
+  color: #8f9091;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.daily-tab span {
+  color: #6b6c6e;
+  font-weight: 600;
+}
+
+.daily-tab.active {
+  background: #1d4be3;
+  border-color: #1d4be3;
+  color: #fff;
+}
+
+.daily-tab.active span {
+  color: #d7e2ff;
+}
+
+.daily-subject-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 4px;
+  text-align: left;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.daily-subject-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  background: #121212;
+  color: #8f9091;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.daily-subject-chip.selected {
+  border-color: #1d4be3;
+  background: rgba(29, 75, 227, 0.16);
+  color: #fff;
+}
+
+.daily-subject-name {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.daily-subject-count {
+  font-size: 11.5px;
+  color: #6b6c6e;
+}
+
+.daily-subject-chip.selected .daily-subject-count {
+  color: #b9c6ff;
+}
+
+.daily-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+  text-align: left;
+}
+
+.daily-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 160px;
+  color: #8f9091;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.daily-option select {
+  padding: 10px 12px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  background: #121212;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.daily-summary {
+  margin: 16px 0 0 !important;
+  color: #fff !important;
+  font-weight: 700;
+}
+
 .daily-review-row {
   display: flex;
   align-items: flex-start;

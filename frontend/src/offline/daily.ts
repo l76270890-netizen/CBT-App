@@ -3,6 +3,7 @@ import { syncAllStudyQuestions } from "./study";
 import {
   dailyDateKey,
   selectDailyQuestions,
+  selectDailyQuestionsForSubjects,
   DAILY_QUESTION_COUNT,
   DAILY_QUESTIONS_PER_SUBJECT,
   DAILY_SUBJECT_COUNT,
@@ -171,6 +172,78 @@ function toDailySetQuestion(question: DailyPoolQuestion): DailySetQuestion {
     answer: question.answer,
     explanation: question.explanation || "",
   };
+}
+
+export type DailyConfig = {
+  subjects: string[];
+  perSubject: number;
+  duration: number;
+};
+
+const CONFIG_KEY = (userId: string) => `examcore:daily-config:${userId}`;
+const CONFIG_DEFAULT: DailyConfig = { subjects: [], perSubject: DAILY_QUESTIONS_PER_SUBJECT, duration: 120 };
+
+export function loadDailyConfig(userId: string = currentUserId()): DailyConfig {
+  const parsed = readJson<Partial<DailyConfig> | null>(CONFIG_KEY(userId), null);
+  if (!parsed || !Array.isArray(parsed.subjects)) return { ...CONFIG_DEFAULT, subjects: [] };
+  const subjects = parsed.subjects.filter((subject): subject is string => typeof subject === "string" && subject.trim() !== "");
+  const perSubject = Number.isFinite(parsed.perSubject) && (parsed.perSubject as number) > 0
+    ? Math.min(100, Math.floor(parsed.perSubject as number))
+    : DAILY_QUESTIONS_PER_SUBJECT;
+  const duration = Number.isFinite(parsed.duration) && (parsed.duration as number) > 0
+    ? Math.min(600, Math.floor(parsed.duration as number))
+    : 120;
+  return { subjects, perSubject, duration };
+}
+
+export function saveDailyConfig(config: DailyConfig, userId: string = currentUserId()): void {
+  try {
+    localStorage.setItem(CONFIG_KEY(userId), JSON.stringify(config));
+  } catch {}
+}
+
+const configKey = (date: string, config: DailyConfig) =>
+  `examcore:daily-set:v3:${date}:${config.subjects.join("|")}:${config.perSubject}`;
+
+function loadConfigSnapshot(date: string, config: DailyConfig): DailySetQuestion[] | null {
+  const snapshot = readJson<DailySnapshot | null>(configKey(date, config), null);
+  if (snapshot && snapshot.date === date && Array.isArray(snapshot.questions) && snapshot.questions.length) {
+    return snapshot.questions;
+  }
+  return null;
+}
+
+function saveConfigSnapshot(date: string, config: DailyConfig, questions: DailySetQuestion[]): void {
+  try {
+    localStorage.setItem(configKey(date, config), JSON.stringify({ date, questions, cachedAt: Date.now() } satisfies DailySnapshot));
+  } catch {}
+}
+
+/**
+ * Builds (and caches) a configured daily set from the downloaded study pool.
+ * Deterministic for the same date, subjects, per-subject count and duration.
+ * Online refreshes the pool first; offline uses whatever is already downloaded.
+ */
+export async function getOrCreateDailySetForConfig(
+  date: string,
+  config: DailyConfig,
+): Promise<{ questions: DailySetQuestion[]; fromCache: boolean }> {
+  const configured = config.subjects.filter((subject) => subject.trim() !== "");
+  if (!configured.length) return { questions: [], fromCache: false };
+
+  const cached = loadConfigSnapshot(date, config);
+  if (cached) return { questions: cached, fromCache: true };
+
+  try {
+    await syncAllStudyQuestions();
+  } catch {
+    // Offline or sync failure: fall through to whatever is already downloaded.
+  }
+
+  const pool = await offlineDb.studyQuestions.toArray().catch(() => []);
+  const selected = selectDailyQuestionsForSubjects(pool, date, configured, config.perSubject).map(toDailySetQuestion);
+  if (selected.length) saveConfigSnapshot(date, config, selected);
+  return { questions: selected, fromCache: false };
 }
 
 /**

@@ -109,6 +109,24 @@ export function selectDailyQuestions<T extends DailyPoolQuestion>(
   return selected;
 }
 
+/**
+ * Deterministic selection restricted to a chosen set of subjects. The same
+ * (pool, date, subjects, perSubject) always yields the same questions, so a
+ * configured challenge is reproducible for every device that has the pool.
+ */
+export function selectDailyQuestionsForSubjects<T extends DailyPoolQuestion>(
+  pool: readonly T[],
+  dateKey: string,
+  subjects: readonly string[],
+  perSubject: number,
+): T[] {
+  const wanted = new Set(subjects.map((subject) => subject.trim().toLowerCase()))
+  const filtered = pool.filter(
+    (question) => question?.question?.trim() && wanted.has((question.subject || "").trim().toLowerCase()),
+  )
+  return selectDailyQuestions(filtered, dateKey, Math.max(0, subjects.length), Math.max(0, perSubject))
+}
+
 function shuffle<T>(items: readonly T[], seedText: string): T[] {
   const copy = [...items];
   const random = mulberry32(hashSeed(seedText));

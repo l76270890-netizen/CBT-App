@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   dailyDateKey,
   selectDailyQuestions,
+  selectDailyQuestionsForSubjects,
   type DailyPoolQuestion,
 } from '../src/offline/dailySelection.ts'
 
@@ -78,6 +79,15 @@ test('daily selection takes what a small subject has and skips invalid rows', ()
   const selected = selectDailyQuestions(rows, '2026-12-15')
   assert.equal(selected.length, 15)
   assert.equal(countsBySubject(selected).size, 3)
+})
+
+test('configured selection respects the chosen subjects and is deterministic', () => {
+  const all = pool(6, 30)
+  const selected = selectDailyQuestionsForSubjects(all, '2026-12-15', ['Subject1', 'Subject4'], 15)
+  assert.equal(selected.length, 30)
+  assert.ok(selected.every((question) => question.subject === 'Subject1' || question.subject === 'Subject4'))
+  const again = selectDailyQuestionsForSubjects(all, '2026-12-15', ['Subject1', 'Subject4'], 15)
+  assert.deepEqual(selected.map((q) => q.id), again.map((q) => q.id))
 })
 
 test('dailyDateKey formats the local calendar date', () => {
