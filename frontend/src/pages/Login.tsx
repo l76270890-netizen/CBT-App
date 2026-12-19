@@ -138,9 +138,6 @@ export default function Login({ setActivePage }: { setActivePage: (p: string) =>
           <div className="auth-footer auth-switch">
             Don’t have an account? <button type="button" className="auth-link" onClick={() => setActivePage('register')}>Create Account</button>
           </div>
-          <button type="button" className="auth-pin-chip" onClick={() => setActivePage('activation')}>
-            <ShieldCheck size={15} /> Have an activation PIN?
-          </button>
         </section>
         <p className="auth-secure-note"><ShieldCheck size={14} /> Your sign-in is protected by your school account.</p>
       </main>
